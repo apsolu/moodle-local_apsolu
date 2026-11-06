@@ -84,7 +84,7 @@ class reset_courses extends \core\task\adhoc_task {
                         'DELETE FROM {user_info_data} ' .
                             'WHERE fieldid NOT IN (' .
                             'SELECT id FROM {user_info_field} WHERE shortname IN ' .
-                            '("apsoluidcardnumber", "apsoluidcardnumberexternal", "apsolufederationnumber"))';
+                            '("apsoluidcardnumber", "apsoluidcardnumberexternal"))';
                 }
 
                 // Masquer la liste des créneaux dans l'interface ?

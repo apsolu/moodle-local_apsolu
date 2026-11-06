@@ -579,7 +579,7 @@ final class reset_test extends \advanced_testcase {
         $sqlpurges = [];
         $sqlpurges[] = 'SELECT COUNT(*) as nb FROM {user_info_data} WHERE fieldid NOT IN ' .
             '(SELECT id FROM {user_info_field} WHERE shortname IN ' .
-            '("apsoluidcardnumber", "apsoluidcardnumberexternal", "apsolufederationnumber"))';
+            '("apsoluidcardnumber", "apsoluidcardnumberexternal"))';
         $sqlpurges[] = 'SELECT COUNT(*) as nb
                           FROM {course}
                          WHERE visible=1
