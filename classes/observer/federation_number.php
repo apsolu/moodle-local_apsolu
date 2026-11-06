@@ -18,6 +18,7 @@ namespace local_apsolu\observer;
 
 use local_apsolu\event\federation_number_created;
 use local_apsolu\event\federation_number_updated;
+use stdClass;
 
 /**
  * Classe permettant d'écouter les évènements diffusés par Moodle.
@@ -52,6 +53,18 @@ class federation_number {
         require_once($CFG->dirroot . '/user/profile/lib.php');
 
         $shortname = 'apsolufederationnumber';
+
+        // Enregistre le numéro de licence dans la table des historiques.
+        $record = $DB->get_record('apsolu_federation_numbers_history', ['userid' => $event->relateduserid]);
+        if ($record === false) {
+            $record = new stdClass();
+            $record->federationnumber = $event->other['federationnumber'];
+            $record->userid = $event->relateduserid;
+            $DB->insert_record('apsolu_federation_numbers_history', $record);
+        } else {
+            $record->federationnumber = $event->other['federationnumber'];
+            $DB->update_record('apsolu_federation_numbers_history', $record);
+        }
 
         // Enregistre le numéro de licence dans le profil de l'utilisateur.
         $other = (array) $event->other;

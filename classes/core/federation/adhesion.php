@@ -963,6 +963,25 @@ class adhesion extends record {
     }
 
     /**
+     * Retourne le numéro de licence FFSU depuis l'historique.
+     *
+     * @param int|string $userid Identifiant de l'utilisateur.
+     *
+     * @return string Retourne une chaîne vide si le numéro de licence FFSU n'existe pas.
+     */
+    public static function get_federation_number_from_history(int|string $userid) {
+        global $DB;
+
+        $historynumber = $DB->get_record('apsolu_federation_numbers_history', ['userid' => $userid]);
+
+        if ($historynumber === false) {
+            return '';
+        }
+
+        return $historynumber->federationnumber;
+    }
+
+    /**
      * Calcule le préfixe de numéro FFSU à attribuer à l'étudiant en fonction de différents critères de son profil.
      *
      * @return string|false Retourne false si aucun critère ne correspond à l'utilisateur.

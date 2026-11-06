@@ -33,8 +33,7 @@ $PAGE->requires->js_call_amd('local_apsolu/federation_adhesion_membership', 'ini
 
 // Initialise le formulaire.
 $readonly = ($adhesion->can_edit() === false);
-$customfields = profile_user_record($USER->id);
-$federationnumber = $customfields->apsolufederationnumber ?? '';
+$federationnumber = Adhesion::get_federation_number_from_history($USER->id);
 $customdata = [$adhesion, $readonly, $federationnumber];
 $mform = new local_apsolu_federation_membership(null, $customdata);
 
