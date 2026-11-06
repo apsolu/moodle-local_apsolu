@@ -33,6 +33,7 @@ class enrolment {
      * @param int|null $status État de l'inscription des utilisateurs. Voir les valeurs possibles avec enrol_select_plugin::$states.
      * @param int|null $startedbefore
      * @param int|null $endedafter
+     * @param bool $includemanuals Activer la remontée des inscriptions "manual" ? (désactivé par défaut).
      *
      * @return array
      */
@@ -40,7 +41,8 @@ class enrolment {
         int $courseid,
         ?int $status = 0,
         ?int $startedbefore = null,
-        ?int $endedafter = null
+        ?int $endedafter = null,
+        ?bool $includemanuals = false,
     ): array {
         global $DB;
 
@@ -72,6 +74,11 @@ class enrolment {
             $params['timeend'] = $endedafter;
         }
 
+        $enroljoinroleassignment = "(e.id = ra.itemid)";
+        if ($includemanuals) {
+            $enroljoinroleassignment = $enroljoinroleassignment . " OR (e.enrol = 'manual' AND ra.itemid = 0)";
+        }
+
         // Récupérer tous les inscrits.
         // TODO: jointure avec colleges.
         // TODO: retrouver pourquoi on affiche les utilisateurs inscrits manuellement.
@@ -81,7 +88,7 @@ class enrolment {
              LEFT JOIN {user_info_data} uid1 ON u.id = uid1.userid AND uid1.fieldid = :apsolusesame
                   JOIN {user_enrolments} ue ON u.id = ue.userid
                   JOIN {enrol} e ON e.id = ue.enrolid
-                  JOIN {role_assignments} ra ON u.id = ra.userid AND ((e.id = ra.itemid) OR (e.enrol = 'manual' AND ra.itemid = 0))
+                  JOIN {role_assignments} ra ON u.id = ra.userid AND ( $enroljoinroleassignment )
                   JOIN {role} r ON r.id = ra.roleid
                   JOIN {context} ctx ON ra.contextid = ctx.id AND ctx.instanceid = e.courseid
                  WHERE " . implode(' AND ', $where) . "
