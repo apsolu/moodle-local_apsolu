@@ -122,7 +122,7 @@ if ($count === 0) {
     $adhesion->userid = $USER->id;
 
     $adhesion->federationnumberprefix = $adhesion->get_federation_number_prefix();
-    if ($adhesion->federationnumberprefix === false && empty($json->federationnumber) === true) {
+    if ($adhesion->federationnumberprefix === false) {
         // TODO: unenrol l'utilisateur ?
         throw new moodle_exception('cannot_attribute_federation_number_prefix', $module = 'local_apsolu');
     }
