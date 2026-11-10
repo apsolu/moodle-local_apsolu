@@ -70,7 +70,7 @@ class follow_up_incomplete_federation_adhesions extends \core\task\scheduled_tas
                  WHERE u.deleted = 0
                    AND u.suspended = 0
                    AND afa.federationnumberrequestdate IS NULL
-                   AND afa.federationnumber IS NULL
+                   AND (afa.federationnumber IS NULL OR afa.federationnumber = '')
               ORDER BY u.lastname, u.firstname";
         $users = $DB->get_records_sql($sql);
 
