@@ -95,7 +95,7 @@ if ($count === 0) {
     $json->phone2 = $USER->phone2;
 
     if (isset($customfields->apsolusex) === true) {
-        if ($customfields->apsolusex === 'M') {
+        if (in_array($customfields->apsolusex, ['H', 'M'], $strict = true) === true) {
             $json->title = 'M';
         } else if ($customfields->apsolusex === 'F') {
             $json->title = 'Mme';
