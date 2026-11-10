@@ -54,6 +54,9 @@ class follow_up_incomplete_federation_adhesions extends \core\task\scheduled_tas
     public function execute() {
         global $CFG, $DB, $SITE;
 
+        // TODO: tâche obsolète. À supprimer.
+        return false;
+
         $federationcourse = new FederationCourse();
         $federationcourseid = $federationcourse->get_course();
         if ($federationcourseid === false) {
