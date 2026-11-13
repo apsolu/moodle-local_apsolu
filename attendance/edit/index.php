@@ -254,6 +254,8 @@ foreach ($students as $student) {
         $processed_student->enrolment_list = get_string('no_enrolment', 'local_apsolu');
     } else {
         $processed_student->enrolid = $student->enrolment->enrolid;
+        $processed_student->roleid = $student->enrolment->roleid;
+        $processed_student->statusid = $student->enrolment->status;
 
         // Inscription en cours ou passée ?
         $processed_student->active_enrolment = $student->enrolment->isactive;

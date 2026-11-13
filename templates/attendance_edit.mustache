@@ -1,50 +1,60 @@
 {{!
     @template local_apsolu/attendance_edit
 
-    Template Moodle pour afficher le récapitulatif des présences.
+    Template Moodle pour saisir les présences d'une séance.
 
     Classes required for JS:
     * none
 
     Data attributes required for JS:
-    * none
+    * data-userid, data-courseid, data-enrolid, data-statusid, data-roleid
 
     Context variables required for this template:
     * wwwroot
     * courseid
     * sessionid
+    * session
+        * name
     * notification
     * invalid_enrolments
     * inactive_enrolments
     * student_count
     * calendar
     * students
-        * id = $stud
+        * id
         * enrolid
         * status
         * roleid
         * enrol
+        * isguest
         * active_enrolment
         * enrolment_type
         * enrolment_list
+        * enrolment_icon
         * picture
         * firstname
         * lastname
+        * presence_status
         * presences_radios
             * label
             * statusid
             * checked
+            * variant (optionnel : success, warning, info, danger ou primary ; primary par défaut)
         * comment
         * presence_course
         * presence_activity
         * informations_alert
-        * informations
+        * profileinformations
+        * unauthorizedenrolments
 
     Example context (json):
     {
-        "wwwroot": "https://apsolu.fr/",
+        "wwwroot": "https://apsolu.fr",
         "courseid": 25,
         "sessionid": 1502,
+        "session": {
+            "name": "Lundi 13 novembre 2026"
+        },
         "notification": 1,
         "invalid_enrolments": 1,
         "inactive_enrolments": 1,
@@ -56,13 +66,16 @@
                 "enrolid": 51,
                 "status": 1,
                 "roleid": 15,
-                "enrol ": "select",
+                "enrol": "select",
+                "isguest": 0,
                 "active_enrolment": 1,
                 "enrolment_type": "Pratique personnelle",
                 "enrolment_list": "Accepté",
-                "picture": "AD",
+                "enrolment_icon": "fa fa-solid fa-check list text-custom",
+                "picture": "<span>JM</span>",
                 "firstname": "Jean",
                 "lastname": "Martin",
+                "presence_status": 0,
                 "presences_radios":[
                     {
                         "label": "Présent",
@@ -78,38 +91,37 @@
                 "comment": "Commentaire",
                 "presence_course": 1,
                 "presence_activity": 2,
-                "informations_alert": 1,
-                "informations": "Inscription non valide"
+                "informations_alert": 0,
+                "profileinformations": "",
+                "unauthorizedenrolments": ""
             },
             {
                 "id": 43,
                 "enrolid": 51,
                 "status": 2,
                 "roleid": 16,
-                "enrol ": "select",
+                "enrol": "select",
+                "isguest": 0,
                 "active_enrolment": 1,
                 "enrolment_type": "Pratique personnelle",
                 "enrolment_list": "Accepté",
-                "picture": "<span>AD</span>",
-                "firstname": "Jean",
-                "lastname": "Martin",
+                "enrolment_icon": "fa fa-solid fa-circle-question list text-success",
+                "picture": "<span>LD</span>",
+                "firstname": "Léa",
+                "lastname": "Durand",
+                "presence_status": 1,
                 "presences_radios": [
-                    {
-                        "label": "Présent",
-                        "statusid": 1,
-                        "checked": 1
-                    },
-                    {
-                        "label": "Absent",
-                        "statusid": 2,
-                        "checked": 0
-                    }
+                    {"label": "Présent", "statusid": 1, "checked": 1, "variant": "success"},
+                    {"label": "En retard", "statusid": 2, "checked": 0, "variant": "warning"},
+                    {"label": "Dispensé", "statusid": 3, "checked": 0, "variant": "info"},
+                    {"label": "Absent", "statusid": 4, "checked": 0, "variant": "danger"}
                 ],
                 "comment": "Commentaire",
                 "presence_course": 1,
                 "presence_activity": 2,
                 "informations_alert": 1,
-                "informations": "Inscription non valide"
+                "profileinformations": '<img class="icon " title="dû" width="12px" height="12px" alt="dû" src="https://apsolu.fr/apsolu/theme/image.php?theme=apsolu&amp;component=local_apsolu&amp;image=t%2Fdue" /> Carte SPORT',
+                "unauthorizedenrolments": "Le rôle attribué n’est pas valide dans ce contexte."
             }
         ]
     }
@@ -154,9 +166,12 @@
                     </td>
                     <td class="apsolu-attendance-status-form">
                         <input type="hidden" name="presence_default_value" value="{{ presence_status }}">
-                        {{#presences_radios}}
-                            <div><label><input type="radio" name="presences[{{id}}]" value="{{statusid}}" {{#checked}}checked="checked"{{/checked}}> {{label}}</label></div>
-                        {{/presences_radios}}
+                        <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}}attendance_presence, local_apsolu{{/str}} : {{lastname}} {{firstname}}">
+                            {{#presences_radios}}
+                                <input type="radio" class="btn-check" name="presences[{{id}}]" id="apsolu-presence-{{id}}-{{statusid}}" value="{{statusid}}" {{#checked}}checked="checked"{{/checked}}>
+                                <label class="btn btn-outline-secondary apsolu-presence-{{#variant}}{{.}}{{/variant}}{{^variant}}primary{{/variant}}" for="apsolu-presence-{{id}}-{{statusid}}">{{label}}</label>
+                            {{/presences_radios}}
+                        </div>
                     </td>
                     <td>
                         {{#comment}}<div class="apsolu-attendance-comment mb-2">{{comment}}</div>{{/comment}}
