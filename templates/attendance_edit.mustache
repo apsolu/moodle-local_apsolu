@@ -32,6 +32,7 @@
         * enrolment_list
         * enrolment_icon
         * picture
+        * email
         * firstname
         * lastname
         * presence_status
@@ -140,6 +141,7 @@
                 <tr>
                     {{#inactive_enrolments}}<th class="table-column-shrink" data-mask-name="enrolment_state">{{#str}}attendance_enrolment_state, local_apsolu{{/str}}</th>{{/inactive_enrolments}}
                     <th class="no-mask table-column-shrink"><!--User Picture--></th>
+                    <th class="table-column-shrink" data-mask-name="email">{{#str}}email{{/str}}{{{#email}}}</th>
                     <th class="no-mask">{{#str}}fullname, local_apsolu{{/str}}</th>
                     <th class="no-mask">{{#str}}attendance_presence, local_apsolu{{/str}}</th>
                     <th class="" data-mask-name="comment">{{#str}}attendance_comment, local_apsolu{{/str}}</th>
@@ -159,8 +161,16 @@
                         {{^isguest}}{{^active_enrolment}}<td class="text-center table-warning">{{#str}}inactive{{/str}}</td>{{/active_enrolment}}{{/isguest}}
                     {{/inactive_enrolments}}
                     <td>
+                    {{#profilelink}}
+                        <a class="d-inline-block aabtn" href="{{{profilelink}}}">
                         {{{picture}}}
+                        </a>
+                    {{/profilelink}}
+                    {{^profilelink}}
+                        {{{picture}}}
+                    {{/profilelink}}
                     </td>
+                    <td><a class="small" href="mailto:{{{email}}}">{{{email}}}</a></td>
                     <td>
                         {{lastname}} {{firstname}}
                     </td>
@@ -195,9 +205,9 @@
                         </td>
                     {{/invalid_enrolments}}
                     <td class="{{#informations_alert}}table-danger{{/informations_alert}}">
-                        <div>
-                        {{#isguest}}<i class="fa fa-fw fa-user-plus icon iconsmall me-2" title="{{#str}}guest, local_apsolu{{/str}}" aria-label="{{#str}}guest, local_apsolu{{/str}}" role="img"></i>{{#str}}attendance_ontime_enrolment, local_apsolu{{/str}}{{/isguest}}
-                        {{#profileinformations}}{{{.}}}{{/profileinformations}}
+                        <div class='d-flex flex-column'>
+                        {{#isguest}}<span class='text-nowrap'><i class="fa fa-fw fa-user-plus icon iconsmall me-2" title="{{#str}}guest, local_apsolu{{/str}}" aria-label="{{#str}}guest, local_apsolu{{/str}}" role="img"></i>{{#str}}attendance_ontime_enrolment, local_apsolu{{/str}}</span>{{/isguest}}
+                        {{#profileinformations}}<span>{{{.}}}</span>{{/profileinformations}}
                         {{#unauthorizedenrolments}}
                             {{#str}}attendance_forbidden_enrolment, local_apsolu{{/str}}
                             <p class="collapse small my-0" id="forbiddenenrolment-userid-{{id}}">{{{.}}}</p>

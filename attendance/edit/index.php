@@ -36,6 +36,7 @@ defined('MOODLE_INTERNAL') || die;
 require_once($CFG->dirroot . '/enrol/select/lib.php');
 require_once($CFG->dirroot . '/local/apsolu/attendance/edit/edit_select_form.php');
 require_once($CFG->dirroot . '/local/apsolu/classes/apsolu/payment.php');
+require_once($CFG->dirroot . '/user/lib.php');
 
 $sessionid = optional_param('sessionid', 0, PARAM_INT); // Session id.
 $invalid_enrolments = optional_param('invalid_enrolments', 0, PARAM_INT);
@@ -200,7 +201,21 @@ foreach ($students as $student) {
     // 1. Données liées au profil.
     $processed_student = new stdClass();
     $processed_student->id = $student->id;
-    $processed_student->picture = $OUTPUT->user_picture($student, ['size' => 50]);
+
+    // Affichage du lien vers le profil utilisateur.
+    if ($student->isguest) {
+        // Si l'étudiant n'est pas inscrit au cours : la photo renvoie vers le profil
+        // à condition que l'utilisateur courant aie le droit de consulter ce profil, soit parce qu'il est
+        // gestionnaire ou administrateur soit parce que l'étudiant est inscrit dans un autre de ses cours.
+        if (user_can_view_profile($student, null)) {
+            $processed_student->profilelink = new moodle_url('/user/profile.php', ['id' => $student->id]);
+        }
+    } else {
+        // Si l'étudiant est inscrit : la photo renvoie vers la vue du profil utilisateur dans le contexte du cours.
+        $processed_student->profilelink = new moodle_url('/user/view.php', ['id' => $student->id, 'course' => $course->id]);
+    }
+
+    $processed_student->picture = $OUTPUT->user_picture($student, ['size' => 50, 'link' => false]);
     $processed_student->firstname = $student->firstname;
     $processed_student->lastname = $student->lastname;
     $processed_student->idnumber = $student->idnumber;
