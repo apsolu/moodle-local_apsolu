@@ -644,6 +644,7 @@ $string['no_course_sessions_found_please_check_the_period_settings'] = 'Aucune s
 $string['no_courses_to_grade'] = 'Aucun créneau à évaluer';
 $string['no_course_types'] = 'Aucun format d’activités';
 $string['no_qrcode_found'] = 'Aucun QR code existant pour la session indiquée. Merci de générer un QR code avant de le modifier ou de l’imprimer';
+$string['no_enrolment'] = 'Pas d’inscription';
 $string['no_files'] = 'Aucun fichier';
 $string['no_gradeitems'] = 'Aucun élément d’évaluation';
 $string['no_grades'] = 'Aucune note';
@@ -1441,10 +1442,12 @@ $string['attendance_enrolment_type_short'] = '<abbr title="Type d’inscription"
 $string['attendance_complement'] = 'Information';
 $string['attendance_allowed_enrolment'] = 'Inscription autorisée';
 $string['attendance_forbidden_enrolment'] = 'Type d’inscription non autorisée';
+$string['attendance_forbidden_role'] = 'Le rôle attribué n’est pas valide dans ce contexte.';
+$string['attendance_forbidden_userprofile'] = 'L’utilisateur n’est dans aucune cohorte autorisée à s’inscrire à ce cours avec ce rôle.';
 $string['attendance_enrolment_list'] = 'Liste d’inscription';
 $string['attendance_enrolments_management'] = 'Gestion des inscriptions';
 $string['attendance_edit_enrolment'] = 'Modifier l’inscription';
-$string['attendance_ontime_enrolment'] = 'Inscription ponctuelle';
+$string['attendance_ontime_enrolment'] = 'Prise de présence ponctuelle (invité)';
 $string['attendance_forum_notify'] = 'Notifier dans le forum';
 $string['attendance_error_no_modification'] = 'La notification dans le forum des annonces n’a pas été publiée car ni le jour de la session, ni le lieu de la session n’ont été modifés.';
 $string['attendance_error_no_news_forum'] = 'Le forum des annonces est absent de ce cours. Il est donc impossible d’écrire le message dans ce forum pour notifier les étudiants.';
@@ -1492,6 +1495,8 @@ $string['strftimedatetime'] = '%A %d %B à %Hh%M';
 $string['strftimedatetimewithyear'] = '%A %d %B %Y à %Hh%M';
 $string['strftimedate'] = '%A %d %B';
 $string['strftimeyear'] = '%Y';
+$string['learnmoreabout'] = 'En savoir plus';
+$string['less'] = 'Moins';
 
 // Payments.
 $string['paymentsiuaps'] = 'Paiement auprès du SIUAPS';

@@ -24,7 +24,7 @@
         * status
         * roleid
         * enrol
-        * enrolment_status
+        * active_enrolment
         * enrolment_type
         * enrolment_list
         * picture
@@ -57,7 +57,7 @@
                 "status": 1,
                 "roleid": 15,
                 "enrol ": "select",
-                "enrolment_status": 1,
+                "active_enrolment": 1,
                 "enrolment_type": "Pratique personnelle",
                 "enrolment_list": "Accepté",
                 "picture": "AD",
@@ -87,7 +87,7 @@
                 "status": 2,
                 "roleid": 16,
                 "enrol ": "select",
-                "enrolment_status": 1,
+                "active_enrolment": 1,
                 "enrolment_type": "Pratique personnelle",
                 "enrolment_list": "Accepté",
                 "picture": "<span>AD</span>",
@@ -133,7 +133,7 @@
                     <th class="" data-mask-name="comment">{{#str}}attendance_comment, local_apsolu{{/str}}</th>
                     <th class="table-column-shrink" data-mask-name="presences_count">{{#str}}attendance_presences_count, local_apsolu{{/str}}{{#calendar}}<br>({{calendar}}){{/calendar}}</th>
                     <th data-mask-name="enrolment_type">{{#str}}attendance_enrolment_type, local_apsolu{{/str}}</th>
-                    {{#invalid_enrolments}}<th class="text-center" data-mask-name="enrolment_list">{{#str}}attendance_enrolment_list, local_apsolu{{/str}}</th>{{/invalid_enrolments}}
+                    {{#invalid_enrolments}}<th class="text-center" data-mask-name="enrolment_list">{{#str}}enrolment_status, enrol_select{{/str}}</th>{{/invalid_enrolments}}
                     <th data-mask-name="complement">{{#str}}attendance_complement, local_apsolu{{/str}}</th>
                     <th data-mask-name="enrolments_management">{{#str}}attendance_enrolments_management, local_apsolu{{/str}}</th>
                 </tr>
@@ -142,8 +142,9 @@
                 {{#students}}
                 <tr>
                     {{#inactive_enrolments}}
-                        {{#enrolment_status}}<td class="text-center">{{#str}}active{{/str}}</td>{{/enrolment_status}}
-                        {{^enrolment_status}}<td class="text-center table-warning">{{#str}}inactive{{/str}}</td>{{/enrolment_status}}
+                        {{#isguest}}<td class="text-center text-muted">{{#str}}guest, local_apsolu{{/str}}</td>{{/isguest}}
+                        {{#active_enrolment}}<td class="text-center">{{#str}}active{{/str}}</td>{{/active_enrolment}}
+                        {{^isguest}}{{^active_enrolment}}<td class="text-center table-warning">{{#str}}inactive{{/str}}</td>{{/active_enrolment}}{{/isguest}}
                     {{/inactive_enrolments}}
                     <td>
                         {{{picture}}}
@@ -170,11 +171,27 @@
                         {{#presence_activity}}<br>{{#str}}attendance_activity_presences, local_apsolu, {{presence_activity}}{{/str}}{{/presence_activity}}
                     </td>
                     <td class="text-center">{{enrolment_type}}</td>
-                    {{#invalid_enrolments}}<td class="text-center capitalize">{{enrolment_list}}</td>{{/invalid_enrolments}}
-                    <td class="{{#informations_alert}}table-danger{{/informations_alert}}">{{#informations}}<div>{{{.}}}</div>{{/informations}}</td>
+                    {{#invalid_enrolments}}
+                        <td class="text-center capitalize">
+                        {{#enrolment_list}}
+                        <i class='icon {{enrolment_icon}}'></i>
+                        {{enrolment_list}}
+                        {{/enrolment_list}}
+                        </td>
+                    {{/invalid_enrolments}}
+                    <td class="{{#informations_alert}}table-danger{{/informations_alert}}">
+                        <div>
+                        {{#isguest}}<i class="fa fa-fw fa-user-plus icon iconsmall me-2" title="{{#str}}guest, local_apsolu{{/str}}" aria-label="{{#str}}guest, local_apsolu{{/str}}" role="img"></i>{{#str}}attendance_ontime_enrolment, local_apsolu{{/str}}{{/isguest}}
+                        {{#profileinformations}}{{{.}}}{{/profileinformations}}
+                        {{#unauthorizedenrolments}}
+                            {{#str}}attendance_forbidden_enrolment, local_apsolu{{/str}}
+                            <p class="collapse small my-0" id="forbiddenenrolment-userid-{{id}}">{{{.}}}</p>
+                            <a href="#forbiddenenrolment-userid-{{id}}" class="small mt-1 d-block" role="button" data-bs-toggle="collapse" aria-expanded=false aria-controls="forbiddenenrolment-userid-{{id}}"><span class="collapse-label-more">{{#str}}learnmoreabout, local_apsolu{{/str}}</span><span class="collapse-label-less">{{#str}}less, local_apsolu{{/str}}</span></a>
+                        {{/unauthorizedenrolments}}
+                        </div>
+                    </td>
                     <td class="text-center">
                         {{#enrolid}}<a class="btn btn-sm btn-info apsolu-attendance-edit-enrolments" data-userid="{{id}}" data-courseid="{{courseid}}" data-enrolid="{{enrolid}}" data-statusid="{{status}}" data-roleid="{{roleid}}" href="{{wwwroot}}/enrol/{{enrol}}/manage.php?enrolid={{enrolid}}">{{#str}}attendance_edit_enrolment, local_apsolu{{/str}}</a>{{/enrolid}}
-                        {{^enrolid}}{{#str}}attendance_ontime_enrolment, local_apsolu{{/str}}{{/enrolid}}
                     </td>
                 </tr>
                 {{/students}}

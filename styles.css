@@ -608,3 +608,12 @@ select.tablesorter-filter {
     background-color: var(--bs-table-bg) !important; /* stylelint-disable-line declaration-no-important */
 }
 /* Fin de la solution temporaire en attendant la résolution du bug MDL-85523. */
+
+#page-local-apsolu-attendance-index .table-danger:has(.collapse) {
+    width: 280px;
+}
+
+#page-local-apsolu-attendance-index [aria-expanded="false"] > .collapse-label-less,
+#page-local-apsolu-attendance-index [aria-expanded="true"] > .collapse-label-more {
+    display: none;
+}

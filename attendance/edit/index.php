@@ -73,16 +73,13 @@ $session = $DB->get_record('apsolu_attendance_sessions', ['id' => $sessionid, 'c
 
 $customfields = customfields::getCustomFields();
 
-// Récupérer tous les inscrits.
-$status = $timestart = $timeend = null;
-if ($invalid_enrolments === 0) {
-    $status = 0;
-    $timestart = $timeend = $session->sessiontime;
-}
+// Récupérer tous les utilisateurs inscrits : par défaut on restreint à la liste des acceptés et aux inscriptions en cours.
+$getinvalidenrolments = $invalid_enrolments !== 0;
+$getinactiveenrolments = $inactive_enrolments !== 0;
 
-$students = enrolment::get_enrolled_users($courseid, $status, $timestart, $timeend);
+$students = enrol_select_plugin::get_session_enrolled_users($session, $getinvalidenrolments, $getinactiveenrolments);
 
-// TODO: récupérer les gens inscrits ponctuellement.
+// Récupèrer aussi les profils avec une présence enregistrée mais qui ne sont pas inscrits au cours.
 $sql = "SELECT DISTINCT u.*, uid1.data AS apsolusesame
           FROM {user} u
           JOIN {apsolu_attendance_presences} aap ON u.id = aap.studentid
@@ -90,47 +87,30 @@ $sql = "SELECT DISTINCT u.*, uid1.data AS apsolusesame
      LEFT JOIN {user_info_data} uid1 ON u.id = uid1.userid AND uid1.fieldid = :apsolusesame
          WHERE aas.courseid = :courseid
            AND aas.sessiontime = :sessiontime";
+if (empty($students) == false) {
+    [$insql, $params] = $DB->get_in_or_equal(array_keys($students), SQL_PARAMS_NAMED, 'excl', false);
+    $sql = $sql . " AND u.id $insql";
+}
 
-$params = [];
 $params['apsolusesame'] = $customfields['apsolusesame']->id;
 $params['courseid'] = $courseid;
 $params['sessiontime'] = $session->sessiontime;
 
-foreach ($DB->get_records_sql($sql, $params) as $student) {
-    if (isset($students[$student->id]) === true) {
-        // L'étudiant est déjà inscrit à ce cours.
-        continue;
-    }
-
-    // L'étudiant n'est pas inscrit à ce cours.
-    $student->status = null;
-    $student->timestart = $session->sessiontime;
-    $student->timeend = $session->sessiontime + $sessionduration;
-    $student->enrolid = null;
-    $student->enrol = null;
+$notenroledusers = $DB->get_records_sql($sql, $params);
+foreach ($notenroledusers as $student) {
     $student->raid = null;
-    $student->roleid = null;
-
+    $student->isguest = true;
+    $student->enrolment = new stdClass();
     $students[$student->id] = $student;
 }
 
-// Tri les étudiants alphabétiquement.
-uasort($students, function ($a, $b) {
-    if ($a->lastname > $b->lastname) {
-        return 1;
-    } else if ($a->lastname < $b->lastname) {
-        return -1;
-    } else {
-        if ($a->firstname > $b->firstname) {
-            return 1;
-        } else if ($a->firstname < $b->firstname) {
-            return -1;
-        }
-    }
+// Trier les étudiants alphabétiquement.
+$collator = new Collator(get_string('locale', 'langconfig'));
+uasort($students, fn($a, $b) =>
+    $collator->compare($a->lastname, $b->lastname)
+    ?: $collator->compare($a->firstname, $b->firstname));
 
-    return 0;
-});
-
+// Traiter les données du formulaire pour mettre à jour les présences de la session.
 $presences = $DB->get_records(
     'apsolu_attendance_presences',
     ['sessionid' => $sessionid],
@@ -147,6 +127,7 @@ if (isset($_POST['apsolu']) === true) {
     }
 
     foreach ($_POST['presences'] as $userid => $status) {
+        // Ajouter une présence à l'utilisateur.
         if (isset($presences[$userid]) === false) {
             $presence = new stdClass();
             $presence->studentid = $userid;
@@ -165,6 +146,7 @@ if (isset($_POST['apsolu']) === true) {
             $presences[$userid] = $presence;
             $notification = true;
         } else {
+            // Mettre à jour la présence déjà enregistrée.
             $comment = '';
             if (isset($_POST['comment'][$userid]) === true) {
                 $comment = $_POST['comment'][$userid];
@@ -198,39 +180,40 @@ if (isset($_POST['apsolu']) === true) {
 }
 
 $global_presences = attendance::getAllCalendarPresences($sessionid);
-
-// Traitement des étudiants à afficher dans le tableau.
-
 $statuses = $DB->get_records('apsolu_attendance_statuses', $conditions = null, $sort = 'sortorder');
-$authorizedusers = enrol_select_plugin::get_authorized_registred_users($courseid, $session->sessiontime, $session->sessiontime);
 $payments = Payment::get_users_cards_status_per_course($courseid);
 $paymentsimages = Payment::get_statuses_images();
 
+// Construction des profils utilisateurs à afficher dans le tableau.
 $processed_students = [];
 
 foreach ($students as $student) {
-    $activestart = ($student->timestart == 0 || $student->timestart <= $session->sessiontime);
-    $activeend = ($student->timeend == 0 || $student->timeend >= $session->sessiontime);
-    $enrolment_status = intval($activestart && $activeend);
-
-    if (!$inactive_enrolments && $enrolment_status === 0) {
-        // Inactive enrolement ! (inactive enrolments are hidden).
-        continue;
-    }
-
+    // 1. Données liées au profil.
     $processed_student = new stdClass();
     $processed_student->id = $student->id;
-    $processed_student->enrolid = $student->enrolid;
-    $processed_student->status = $student->status;
-    $processed_student->roleid = $student->roleid;
-    $processed_student->enrol = $student->enrol;
-    $processed_student->enrolment_status = $enrolment_status;
     $processed_student->picture = $OUTPUT->user_picture($student, ['size' => 50]);
     $processed_student->firstname = $student->firstname;
     $processed_student->lastname = $student->lastname;
     $processed_student->idnumber = $student->idnumber;
     $processed_student->email = $student->email;
+    $processed_student->informations_alert = 0; // Le bloc Informations contient-il une donnée à mettre en avant ?
 
+    $profileinformations = [];
+    if (isset($student->apsolusesame) === false || $student->apsolusesame !== '1') {
+        $profileinformations[] = get_string('attendance_invalid_account', 'local_apsolu');
+        $processed_student->informations_alert = 1;
+    }
+    if (isset($payments[$student->id]) === true) {
+        foreach ($payments[$student->id] as $card) {
+            $profileinformations[] = $paymentsimages[$card->status]->image . ' ' . $card->fullname;
+            if ($card->status === Payment::DUE) {
+                $processed_student->informations_alert = 1;
+            }
+        }
+    }
+    $processed_student->profileinformations = $profileinformations;
+
+    // 2. Données liées aux présences.
     // Contruction des infos des radio parce que mustache veut ZERO logique.
     $presences_radios = [];
     $processed_student->presence_status = "0";
@@ -264,44 +247,38 @@ foreach ($students as $student) {
         }
     }
 
-    // Type d'inscription.
-    if (isset($roles[$student->roleid]) === true) {
-        $rolename = $roles[$student->roleid]->name;
+    // 3. Données liées à l'inscription.
+    if ($student->isguest) {
+        $processed_student->isguest = true;
+        $processed_student->enrolment_type = '-';
+        $processed_student->enrolment_list = get_string('no_enrolment', 'local_apsolu');
     } else {
-        $rolename = '-';
-    }
-    $processed_student->enrolment_type = $rolename;
+        $processed_student->enrolid = $student->enrolment->enrolid;
 
-    // Liste d'inscription.
-    $processed_student->enrolment_list = "";
-    if ($student->status !== null) {
-        $processed_student->enrolment_list = get_enrol_list_fieldvalue($student->status, 'status', false, false);
-    }
+        // Inscription en cours ou passée ?
+        $processed_student->active_enrolment = $student->enrolment->isactive;
 
-    // Informations.
-    $informations = [];
-    $processed_student->informations_alert = 0;
-    if (isset($student->apsolusesame) === false || $student->apsolusesame !== '1') {
-        $informations[] = get_string('attendance_invalid_account', 'local_apsolu');
-        $processed_student->informations_alert = 1;
-    }
+        // Type d'inscription (rôle).
+        $processed_student->enrolment_type = $roles[$student->enrolment->roleid]->name ?? '-';
 
-    if (isset($payments[$student->id]) === true) {
-        foreach ($payments[$student->id] as $card) {
-            $informations[] = $paymentsimages[$card->status]->image . ' ' . $card->fullname;
-            if ($card->status === Payment::DUE) {
-                $processed_student->informations_alert = 1;
-            }
+        // Liste d'inscription.
+        $processed_student->enrolment_list = get_enrol_list_fieldvalue($student->enrolment->status, 'status', false, false);
+        if ($getinvalidenrolments) {
+            $processed_student->enrolment_icon = get_list_icon_classname($student->enrolment->status);
         }
+
+        // L'inscription existe, mais n'est pas valide (rôle, cohorte, population...).
+        $unauthorizedenrolments = [];
+        if ($student->enrolment->isroleauthorized === false) {
+            $unauthorizedenrolments[] = get_string('attendance_forbidden_role', 'local_apsolu');
+            $processed_student->informations_alert = 1;
+        }
+        if ($student->enrolment->isuserauthorized === false) {
+            $unauthorizedenrolments[] = get_string('attendance_forbidden_userprofile', 'local_apsolu');
+            $processed_student->informations_alert = 1;
+        }
+        $processed_student->unauthorizedenrolments = implode(" ", $unauthorizedenrolments);
     }
-
-    if (isset($authorizedusers[$student->id]) === false) {
-        $informations[] = get_string('attendance_forbidden_enrolment', 'local_apsolu');
-        $processed_student->informations_alert = 1;
-    }
-
-    $processed_student->informations = $informations;
-
 
     $processed_students[] = $processed_student;
 }
@@ -354,7 +331,7 @@ if (isset($_POST['exportcsv']) === true || isset($_POST['exportexcel']) === true
         $row[] = $session->name;
         $row[] = userdate($session->sessiontime, get_string('strftimedatetime'));
         if (empty($data->inactive_enrolments) === false) {
-            if (empty($student->enrolment_status) === true) {
+            if (empty($student->active_enrolment) === true) {
                 $row[] = get_string('inactive');
             } else {
                 $row[] = get_string('active');
