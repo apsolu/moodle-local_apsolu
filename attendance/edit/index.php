@@ -490,7 +490,7 @@ $select_args = [
 ];
 
 $url = new moodle_url('/local/apsolu/attendance/index.php', ['page' => 'edit', 'courseid' => $courseid]);
-$selectform = new edit_select_form($url, $select_args);
+$selectform = new edit_select_form($url->out(false), $select_args);
 
 // Ecriture finale.
 echo $OUTPUT->header();
