@@ -326,7 +326,7 @@ if (isset($_POST['exportcsv']) === true || isset($_POST['exportexcel']) === true
     $headers[] = get_string('name');
     $headers[] = get_string('date');
     if (empty($data->inactive_enrolments) === false) {
-        $headers[] = get_string('attendance_enrolment_state', 'local_apsolu');
+        $headers[] = strip_tags(get_string('attendance_enrolment_state', 'local_apsolu'));
     }
     $headers[] = get_string('firstname');
     $headers[] = get_string('lastname');
