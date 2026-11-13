@@ -73,11 +73,11 @@ $session = $DB->get_record('apsolu_attendance_sessions', ['id' => $sessionid, 'c
 
 $customfields = customfields::getCustomFields();
 
-// Récupérer tous les utilisateurs inscrits : par défaut on restreint à la liste des acceptés et aux inscriptions en cours.
 $getinvalidenrolments = $invalid_enrolments !== 0;
 $getinactiveenrolments = $inactive_enrolments !== 0;
 
-$students = enrol_select_plugin::get_session_enrolled_users($session, $getinvalidenrolments, $getinactiveenrolments);
+// Récupérer tous les utilisateurs inscrits et vérifier l'état de leur inscription.
+$students = enrol_select_plugin::get_session_enrolled_users($session);
 
 // Récupèrer aussi les profils avec une présence enregistrée mais qui ne sont pas inscrits au cours.
 $sql = "SELECT DISTINCT u.*, uid1.data AS apsolusesame
@@ -188,6 +188,15 @@ $paymentsimages = Payment::get_statuses_images();
 $processed_students = [];
 
 foreach ($students as $student) {
+    if (
+        // Les utilisateurs (hors invités) sans inscription valide / active si l'option correspondante
+        // n'est pas cochée : ne sont pas affichés (même avec une présence saisie).
+        $student->isguest == false && ( !($getinvalidenrolments || $student->enrolment->isvalid) ||
+        !($getinactiveenrolments || $student->enrolment->isactive))
+    ) {
+        continue;
+    }
+
     // 1. Données liées au profil.
     $processed_student = new stdClass();
     $processed_student->id = $student->id;
