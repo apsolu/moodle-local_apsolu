@@ -67,7 +67,7 @@ class notify_new_federation_adhesions extends \core\task\scheduled_task {
                  WHERE u.deleted = 0
                    AND u.suspended = 0
                    AND afa.federationnumberrequestdate IS NOT NULL
-                   AND (afa.federationnumber IS NULL OR afa.federationnumber = '')
+                   AND afa.timelicensed = 0
               ORDER BY u.lastname, u.firstname";
         $users = $DB->get_records_sql($sql);
 
