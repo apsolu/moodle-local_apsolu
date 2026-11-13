@@ -33,7 +33,7 @@ class enrolment {
      * @param int|null $status État de l'inscription des utilisateurs. Voir les valeurs possibles avec enrol_select_plugin::$states.
      * @param int|null $startedbefore
      * @param int|null $endedafter
-     * @param bool $includemanuals Activer la remontée des inscriptions "manual" ? (désactivé par défaut).
+     * @param bool|null $includemanuals Activer la remontée des inscriptions "manual" ? (désactivé par défaut).
      *
      * @return array
      */
