@@ -2637,5 +2637,70 @@ function xmldb_local_apsolu_upgrade($oldversion = 0) {
         upgrade_plugin_savepoint(true, $version, 'local', 'apsolu');
     }
 
+    $version = 2026111600;
+    if ($oldversion < $version) {
+        // Ajoute une table pour gérer l'historique des numéros de licences FFSU.
+        $table = new xmldb_table('apsolu_federation_numbers_history');
+        if ($dbman->table_exists($table) === false) {
+            $previous = null;
+            $nodefault = null;
+            $nosequence = null;
+            $notnull = XMLDB_NOTNULL;
+
+            // Ajoute les champs.
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', XMLDB_UNSIGNED, $notnull, XMLDB_SEQUENCE, $nodefault, $previous);
+            $table->add_field('federationnumber', XMLDB_TYPE_CHAR, '255', XMLDB_UNSIGNED, $notnull, $nosequence, $nodefault);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', XMLDB_UNSIGNED, XMLDB_NOTNULL, $nosequence, $nodefault, $previous);
+
+            // Ajoute la clé primaire.
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+
+            // Ajoute les index.
+            $table->add_index($indexname = 'unique_userid', XMLDB_INDEX_UNIQUE, $fields = ['userid']);
+
+            // Crée la table.
+            $dbman->create_table($table);
+
+            $field = $DB->get_record('user_info_field', ['shortname' => 'apsolufederationnumber']);
+            if ($field !== false) {
+                $fields = 'userid, federationnumber, timelicensed';
+                $licenses = $DB->get_records('apsolu_federation_adhesions', $conditions = [], $sort = '', $fields);
+
+                // Parcours tous les numéros de licences FFSU.
+                foreach ($DB->get_records('user_info_data', ['fieldid' => $field->id]) as $record) {
+                    if (empty($record->data) === true) {
+                        continue;
+                    }
+
+                    if (
+                        isset($licenses[$record->userid]) === true &&
+                        empty($licenses[$record->userid]->timelicensed) === false &&
+                        $record->data !== $licenses[$record->userid]->federationnumber
+                    ) {
+                        mtrace('Le numéro de licence du l\'utilisateur #' . $record->userid . ' est différent
+                            dans la table user_info_field (' . $record->data . ') et
+                            dans la table apsolu_federation_adhesions (' . $licenses[$record->userid]->federationnumber . ')');
+                        $record->data = $licenses[$record->userid]->federationnumber;
+                    }
+
+                    // Migre le numéro de licences dans la nouvelle table.
+                    $history = new stdClass();
+                    $history->federationnumber = $record->data;
+                    $history->userid = $record->userid;
+                    $DB->insert_record('apsolu_federation_numbers_history', $history);
+
+                    // Supprime les licences non actuelles de la table user_info_field.
+                    if (isset($licenses[$record->userid]) === false || empty($licenses[$record->userid]->timelicensed) === true) {
+                        $record->data = '';
+                        $DB->update_record('user_info_data', $record);
+                    }
+                }
+            }
+        }
+
+        // Savepoint reached.
+        upgrade_plugin_savepoint(true, $version, 'local', 'apsolu');
+    }
+
     return true;
 }
