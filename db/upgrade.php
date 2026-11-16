@@ -2255,6 +2255,9 @@ function xmldb_local_apsolu_upgrade($oldversion = 0) {
 
         // Ajoute la configuration nécessaire pour la réinitisalisation des espaces cours et les permissions associées.
         reset::init_config();
+
+        // Savepoint reached.
+        upgrade_plugin_savepoint(true, $version, 'local', 'apsolu');
     }
 
     $version = 2026083100;
@@ -2532,6 +2535,9 @@ function xmldb_local_apsolu_upgrade($oldversion = 0) {
             // Supprime la table apsolu_complements.
             $dbman->drop_table($table);
         }
+
+        // Savepoint reached.
+        upgrade_plugin_savepoint(true, $version, 'local', 'apsolu');
     }
 
     $version = 2026092300;
@@ -2594,6 +2600,9 @@ function xmldb_local_apsolu_upgrade($oldversion = 0) {
 
             $session->save();
         }
+
+        // Savepoint reached.
+        upgrade_plugin_savepoint(true, $version, 'local', 'apsolu');
     }
 
     $version = 2026101400;
@@ -2623,6 +2632,9 @@ function xmldb_local_apsolu_upgrade($oldversion = 0) {
         if ($dbman->field_exists($table, $field) === false) {
             $dbman->add_field($table, $field);
         }
+
+        // Savepoint reached.
+        upgrade_plugin_savepoint(true, $version, 'local', 'apsolu');
     }
 
     return true;
