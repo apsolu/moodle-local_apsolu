@@ -25,9 +25,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 // The current plugin version (Date: YYYYMMDDXX).
-$plugin->version = 2026101400;
+$plugin->version = 2026111600;
 
-$plugin->release = '5.2.4';
+$plugin->release = '5.2.5';
 
 // Requires Moodle 5.2.0.
 $plugin->requires = 2026042000;
@@ -45,10 +45,10 @@ $plugin->supported = [502, 502];
 $plugin->dependencies = [
     'customfield_apsolu_category' => '2026092300',
     'customfield_apsolu_course_type' => '2026092300',
-    'customfield_apsolu_location' => '2026092300',
+    'customfield_apsolu_location' => '2026111600',
     'customfield_apsolu_period' => '2026092300',
     'customfield_apsolu_skill' => '2026092300',
     'customfield_daterange' => '2026092300',
-    'customfield_timerange' => '2026092300',
-    'customfield_weekday' => '2026092300',
+    'customfield_timerange' => '2026111600',
+    'customfield_weekday' => '2026111600',
 ];
