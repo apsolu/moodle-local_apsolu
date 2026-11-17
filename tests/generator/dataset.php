@@ -26,11 +26,13 @@ use DatePeriod;
 use DateTime;
 use DateTimeImmutable;
 use Exception;
-use local_apsolu\core\country;
 use local_apsolu\attendance\qrcode;
 use local_apsolu\core as Apsolu;
+use local_apsolu\core\country;
+use local_apsolu\core\coursetype;
 use local_apsolu\core\federation;
 use local_apsolu\core\federation\adhesion;
+use local_apsolu\customfields\course as CustomfieldsCourse;
 use local_apsolu_courses_categories_edit_form;
 use stdClass;
 use tool_langimport\controller as langimport;
@@ -76,6 +78,7 @@ class dataset {
         self::setup_users();
         self::setup_periods();
         self::setup_calendars();
+        self::setup_course_types();
         self::setup_courses();
         self::setup_collaborative_course();
         self::setup_federation_course();
@@ -414,6 +417,80 @@ class dataset {
     }
 
     /**
+     * Configure les types de cours.
+     *
+     * @return void
+     */
+    private static function setup_course_types() {
+        $customfields = CustomfieldsCourse::get_course_custom_fields();
+
+        // Génère un type d'activité "Réservation à la séance".
+        $data = new stdClass();
+        $data->name = 'Réservation à la séance';
+        $data->shortname = 'réservation';
+        $data->fullnametemplate = sprintf(
+            '%%%02d: %%%02d (%%%02d)',
+            $customfields['type']->id,
+            $customfields['category']->id,
+            $customfields['skill']->id,
+        );
+        $data->color = '#f66151';
+        $data->fields = [];
+        foreach (['skill', 'period', 'location', 'weekday', 'timerange', 'on_homepage', 'information'] as $field) {
+            switch ($field) {
+                case 'period':
+                case 'on_homepage':
+                case 'information':
+                    $data->fields[$field] = ['fieldid' => $customfields[$field]->id, 'admin' => '0', 'public' => '0'];
+                    break;
+                default:
+                    $data->fields[$field] = ['fieldid' => $customfields[$field]->id, 'admin' => '1', 'public' => '1'];
+            }
+        }
+        $coursetype = new coursetype();
+        $coursetype->save($data);
+
+        // Génère un type d'activité "Évènements".
+        $data = new stdClass();
+        $data->name = 'Évènements';
+        $data->shortname = 'évènements';
+        $data->fullnametemplate = sprintf(
+            '%%%02d: %%%02d - %%%02d %%%02d (%%%02d)',
+            $customfields['type']->id,
+            $customfields['category']->id,
+            $customfields['daterange']->id,
+            $customfields['timerange']->id,
+            $customfields['location']->id,
+        );
+        $data->color = '#f66151';
+        $data->fields = [];
+        foreach (['location', 'timerange', 'daterange'] as $field) {
+            $data->fields[$field] = ['fieldid' => $customfields[$field]->id, 'admin' => '1', 'public' => '1'];
+        }
+        $coursetype = new coursetype();
+        $coursetype->save($data);
+
+        // Génère un type d'activité "Stages".
+        $data = new stdClass();
+        $data->name = 'Stages';
+        $data->shortname = 'stages';
+        $data->fullnametemplate = sprintf(
+            '%%%02d: %%%02d - %%%02d (%%%02d)',
+            $customfields['type']->id,
+            $customfields['category']->id,
+            $customfields['daterange']->id,
+            $customfields['location']->id,
+        );
+        $data->color = '#f66151';
+        $data->fields = [];
+        foreach (['location', 'daterange'] as $field) {
+            $data->fields[$field] = ['fieldid' => $customfields[$field]->id, 'admin' => '1', 'public' => '1'];
+        }
+        $coursetype = new coursetype();
+        $coursetype->save($data);
+    }
+
+    /**
      * Configure les créneaux et les inscriptions en fonction des données présentes dans le fichier tests/fixtures/dataset.csv.
      *
      * Cette fonction génère aussi la création des zones géographiques, la liste des activités, les niveaux de pratique, etc.
@@ -468,36 +545,19 @@ class dataset {
         $weekdays['Samedi'] = 6;
         $weekdays['Dimanche'] = 0;
 
-        // Ajoute du contenu spécifique pour l'instance de démonstration.
-        $democontent = [];
-        if (defined('APSOLU_DEMO') === true) {
-            $democontent[] = str_getcsv('Paris,Vaires-sur-Marne,Base nautique de Vaires-sur-Marne,Mairie de Paris,' .
-                'Aviron (Réservation à la séance),,Sports aquatiques,Tous niveaux,Lundi,08:30,10:00,AnnuelleSP,' .
-                'Service des sports,lenseignante', ',', '"', '');
-            $democontent[] = str_getcsv('Paris,Saint-Denis,Stade de France,Mairie de Paris,Athlétisme (Réservation à la séance),,' .
-                'Sports athlétiques,Expert,Jeudi,08:30,10:00,AnnuelleSP,Service des sports,lenseignante', ',', '"', '');
-            $democontent[] = str_getcsv('Paris,Paris,Grand Palais éphémère,Mairie de Paris,Aïkido (Réservation à la séance),,' .
-                'Sports de combat,Débutant,Vendredi,08:30,10:00,AnnuelleSP,Service des sports,lenseignante', ',', '"', '');
-        }
-
         $first = true;
-        while (($data = fgetcsv($handle, 0, ',', '"', '')) !== false || $democontent !== []) {
+        while (($data = fgetcsv($handle, 0, ',', '"', '')) !== false) {
             if ($first === true) {
                 // Ignore la 1ère ligne du fichier.
                 $first = false;
                 continue;
             }
 
-            if ($data === false) {
-                // Utilise les valeurs présentes dans $democontent.
-                $data = array_shift($democontent);
-            }
-
             // Nettoie le fichier (au cas où...).
             $data = array_map('trim', $data);
 
-            [$city, $area, $location, $manager, $category, $event, $grouping, $skill,
-                $weekday, $starttime, $endtime, $period, $paymentcenter, $teachers] = $data;
+            [$city, $area, $location, $manager, $coursetype, $category, $event, $grouping, $skill,
+                $weekday, $startdate, $enddate, $starttime, $endtime, $period, $paymentcenter, $teachers] = $data;
 
             if (in_array($city, ['Châteauroux', 'Paris', 'Tahiti'], $strict = true) === false) {
                 continue;
@@ -600,17 +660,31 @@ class dataset {
             $paymentcenters[$paymentcenter] = $paymentcenter;
 
             // Génère le créneau.
+            $daterange = [];
+            if (empty($startdate) === false && empty($enddate) === false) {
+                $daterange['start'] = mktime(0, 0, 0, date('n'), $startdate);
+                $daterange['end'] = mktime(0, 0, 0, date('n'), $enddate);
+
+                if (date('j') >= $startdate || date('j') >= $enddate) {
+                    // On fait en sorte que l'activité débute dans le futur.
+                    $daterange['start'] += WEEKSECS * 4;
+                    $daterange['end'] += WEEKSECS * 4;
+                }
+            }
+
             $timerange = [];
-            [$hour, $minute] = explode(':', $starttime);
-            $timerange['start'] = ['hour' => $hour, 'minute' => $minute];
-            [$hour, $minute] = explode(':', $endtime);
-            $timerange['end'] = ['hour' => $hour, 'minute' => $minute];
+            if (empty($starttime) === false && empty($endtime) === false) {
+                [$hour, $minute] = explode(':', $starttime);
+                $timerange['start'] = ['hour' => $hour, 'minute' => $minute];
+                [$hour, $minute] = explode(':', $endtime);
+                $timerange['end'] = ['hour' => $hour, 'minute' => $minute];
+            }
 
             $coursedata = new stdClass();
             $coursedata->id = 0;
             $coursedata->category = $categories[$category]->id;
             $coursedata->idnumber = '';
-            $coursedata->customfield_type = current($coursetypes)->id;
+            $coursedata->customfield_type = $coursetypes[$coursetype]->id;
             $coursedata->customfield_category = ['categoryid' => $categories[$category]->id, 'additionalstr' => $event];
             $coursedata->customfield_federation = 2; // Non.
             $coursedata->customfield_location = $locations[$location]->id;
@@ -618,8 +692,18 @@ class dataset {
             $coursedata->customfield_period = $periods[$period]->id;
             $coursedata->customfield_show_policy = 2; // Non.
             $coursedata->customfield_skill = $skills[$skill]->id;
-            $coursedata->customfield_timerange = $timerange;
-            $coursedata->customfield_weekday = $weekday;
+
+            if (empty($weekday) === false) {
+                $coursedata->customfield_weekday = $weekday;
+            }
+
+            if (empty($daterange) === false) {
+                $coursedata->customfield_daterange = $daterange;
+            }
+
+            if (empty($timerange) === false) {
+                $coursedata->customfield_timerange = $timerange;
+            }
 
             $fullname = Apsolu\course::get_fullname($coursedata);
             if (isset($courses[$fullname]) === true) {
