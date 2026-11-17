@@ -8,6 +8,7 @@
 
     Data attributes required for JS:
     * data-userid, data-courseid, data-enrolid, data-statusid, data-roleid
+    * data-category, data-selected
 
     Context variables required for this template:
     * wwwroot
@@ -35,12 +36,7 @@
         * email
         * firstname
         * lastname
-        * presence_status
-        * presences_radios
-            * label
-            * statusid
-            * checked
-            * variant (optionnel : success, warning, info, danger ou primary ; primary par défaut)
+        * presence_status (id du statut de présence enregistré, 0 si aucun)
         * comment
         * presence_course
         * presence_activity
@@ -77,18 +73,6 @@
                 "firstname": "Jean",
                 "lastname": "Martin",
                 "presence_status": 0,
-                "presences_radios":[
-                    {
-                        "label": "Présent",
-                        "statusid": 1,
-                        "checked": 1
-                    },
-                    {
-                        "label": "Absent",
-                        "statusid": 2,
-                        "checked": 0
-                    }
-                ],
                 "comment": "Commentaire",
                 "presence_course": 1,
                 "presence_activity": 2,
@@ -104,19 +88,13 @@
                 "enrol": "select",
                 "isguest": 0,
                 "active_enrolment": 1,
-                "enrolment_type": "Pratique personnelle",
+                "enrolment_type": "Non évalué",
                 "enrolment_list": "Accepté",
                 "enrolment_icon": "fa fa-solid fa-circle-question list text-success",
                 "picture": "<span>LD</span>",
                 "firstname": "Léa",
                 "lastname": "Durand",
                 "presence_status": 1,
-                "presences_radios": [
-                    {"label": "Présent", "statusid": 1, "checked": 1, "variant": "success"},
-                    {"label": "En retard", "statusid": 2, "checked": 0, "variant": "warning"},
-                    {"label": "Dispensé", "statusid": 3, "checked": 0, "variant": "info"},
-                    {"label": "Absent", "statusid": 4, "checked": 0, "variant": "danger"}
-                ],
                 "comment": "Commentaire",
                 "presence_course": 1,
                 "presence_activity": 2,
@@ -143,7 +121,7 @@
                     <th class="no-mask table-column-shrink"><!--User Picture--></th>
                     <th class="table-column-shrink" data-mask-name="email">{{#str}}contact, local_apsolu{{/str}}</th>
                     <th class="no-mask">{{#str}}fullname, local_apsolu{{/str}}</th>
-                    <th class="no-mask">{{#str}}attendance_presence, local_apsolu{{/str}}</th>
+                    <th class="no-mask table-column-shrink">{{#str}}attendance_presence, local_apsolu{{/str}}</th>
                     <th class="" data-mask-name="comment">{{#str}}attendance_comment, local_apsolu{{/str}}</th>
                     <th class="table-column-shrink" data-mask-name="presences_count">{{#str}}attendance_presences_count, local_apsolu{{/str}}{{#calendar}}<br>({{calendar}}){{/calendar}}</th>
                     <th data-mask-name="enrolment_type">{{#str}}attendance_enrolment_type, local_apsolu{{/str}}</th>
@@ -176,11 +154,10 @@
                     </td>
                     <td class="apsolu-attendance-status-form">
                         <input type="hidden" name="presence_default_value" value="{{ presence_status }}">
-                        <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}}attendance_presence, local_apsolu{{/str}} : {{lastname}} {{firstname}}">
-                            {{#presences_radios}}
-                                <input type="radio" class="btn-check" name="presences[{{id}}]" id="apsolu-presence-{{id}}-{{statusid}}" value="{{statusid}}" {{#checked}}checked="checked"{{/checked}}>
-                                <label class="btn btn-outline-secondary apsolu-presence-{{#variant}}{{.}}{{/variant}}{{^variant}}primary{{/variant}}" for="apsolu-presence-{{id}}-{{statusid}}">{{label}}</label>
-                            {{/presences_radios}}
+                        <input type="hidden" name="presences[{{id}}]" value="{{ presence_status }}" autocomplete="off">
+                        <div class="apsolu-presence-group" role="group" aria-label="{{#str}}attendance_presence, local_apsolu{{/str}} : {{lastname}} {{firstname}}">
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-presence-input btn-presence" data-category="presence"></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-presence-input btn-absence" data-category="absence"></button>
                         </div>
                     </td>
                     <td class="text-center">

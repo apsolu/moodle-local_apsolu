@@ -1,18 +1,114 @@
 define([
   "jquery",
+  'core/notification',
   "enrol_select/jquery.popupoverlay",
   "core/modal_save_cancel",
   'core/str',
   "core/modal_events"
-], function($, PopupOverlay, ModalSaveCancel, Str, ModalEvents) {
+], function($, Notification, ModalSaveCancel, Str, ModalEvents) {
     return {
-        initialise: function() {
-            // Créé un bouton dropdown pour cocher toutes les présences non définies.
-            let selector = '#apsolu-attendance-table tbody tr:first-child .apsolu-attendance-status-form input[type=radio]';
-            let attendancestatus = document.querySelectorAll(selector);
-            // Etat du formulaire des présences : des modifications apportées aux boutons radio et aux commentaires ?
+        initialise: function(statuses) {
+            // Un cycle de statuts par bouton : le 1er statut de chaque cycle est celui affiché quand rien n'est sélectionné.
+            const cycles = {
+                presence: statuses.filter((s) =>  s.absence != 1),
+                absence: statuses.filter((s) =>  s.absence == 1)
+            };
+
+            // Cellules contenant les deux boutons de présence (par défaut "Présent" et "Absent") de chaque étudiant.
+            const presenceCells = document.querySelectorAll('#apsolu-attendance-table tbody td.apsolu-attendance-status-form');
+
+            // Etat du formulaire des présences : des modifications apportées aux statuts et aux commentaires ?
             var dirtyPresenceForm = false;
-            if (attendancestatus.length) {
+
+            /**
+             * Retourne le champ caché qui contient le statut de présence d'un étudiant.
+             *
+             * @param {HTMLElement} cell Cellule de présence d'un étudiant.
+             * @return {HTMLInputElement}
+             */
+            function getStatusInput(cell) {
+                return cell.querySelector('input[name^="presences["]');
+            }
+
+            /**
+             * Retourne l'id du statut suivant dans le cycle d'une catégorie (si le cycle est terminé, désélection -> valeur "0").
+             * Si le statut courant n'appartient pas à la catégorie, on retourne le premier statut du cycle.
+             *
+             * @param {string} category "presence" ou "absence".
+             * @param {string} currentId Id du statut courant ("0" si aucun).
+             * @return {string}
+             */
+            function nextStatusId(category, currentId) {
+                const cycle = cycles[category];
+                const index = cycle.findIndex((s) => s.id === currentId);
+                return index + 1 < cycle.length ? cycle[index + 1].id : '0';
+            }
+
+            /**
+             * Met à jour l'apparence des deux boutons Absent / Présent d'une cellule d'après le statut attribué.
+             *
+             * @param {HTMLElement} cell Cellule de présence d'un étudiant (contient les 2 boutons : champs cachés).
+             */
+            function renderPresenceCell(cell) {
+                const currentId = getStatusInput(cell).value; // Statut actuellement sélectionné pour l'étudiant.
+
+                cell.querySelectorAll('button.btn-presence-input').forEach(function(button) {
+                    const category = button.dataset.category; // Bouton Absent ou Présent ?
+                    if(!cycles[category] || cycles[category].length == 0) {
+                        button.hidden = true; // Aucune valeur trouvée (pas de statuts pour cette catégorie).
+                        return;
+                    }
+
+                    const cycle = cycles[category];
+                    const selected = cycle.find((x)  => x.id === currentId); // Statut du bouton si celui-ci est actif.
+
+                    // Si bouton inactif : on affiche le premier statut du cycle.
+                    const shown = selected || cycle[0];
+
+                    // On remplace le contenu du bouton actuel par ce qui correspond au statut sélectionné (label + icon).
+                    const content = [];
+                    if (shown.icon) {
+                        const icon = document.createElement('i');
+                        icon.className = 'fa fa-solid fa-fw me-1 ' + shown.icon;
+                        icon.setAttribute('aria-hidden', 'true');
+                        content.push(icon);
+                    }
+                    content.push(document.createTextNode(shown.label));
+                    button.replaceChildren(...content);
+
+                    // Le bouton est actif : il prend la couleur défini par le statut
+                    // il est inactif : il prend la couleur par défaut (--bs-secondary).
+                    button.className = 'btn btn-sm btn-presence-input btn-' + category +
+                        (selected ? ' btn-outline-' + (shown.color || 'primary') : ' btn-outline-secondary');
+                    button.dataset.selected = selected !== undefined;
+
+                    // Infobulle : statut obtenu au prochain clic (rien à afficher quand le clic désélectionne).
+                    const next = selected ? cycle.find((s) => s.id ===  nextStatusId(category, currentId)) : undefined;              
+                    if (next) {
+                        button.title = '→ ' + next.label;
+                    } else if(selected) {
+                        button.title = '→ ' + cancelLabel;
+                    } else {
+                        button.removeAttribute('title');
+                    } 
+                });
+            }
+
+            /**
+             * Applique un statut de présence à un étudiant.
+             *
+             * @param {HTMLElement} cell Cellule de présence d'un étudiant.
+             * @param {string} statusId Id du statut, ou "0" pour désélectionner.
+             */
+            function setPresenceStatus(cell, statusId) {
+                const input = getStatusInput(cell);
+                input.value = statusId;
+                // Un champ désactivé n'est pas envoyé au serveur, comme un bouton radio qui n'est pas coché.
+                input.disabled = (statusId === '0');
+                renderPresenceCell(cell);
+            }
+
+            if (statuses.length) {
                 // Génère le bouton dropdown avec la liste des motifs de présences disponibles.
                 let dropdown = '<div class="dropdown">' +
                     '<button class="btn btn-primary dropdown-toggle" type="button" id="apsolu-dropdown-status-selector"' +
@@ -21,12 +117,11 @@ define([
                     '</button>' +
                     '<div class="apsolu-dropdown-menu dropdown-menu dropdown-menu-end"' +
                     ' aria-labelledby="apsolu-dropdown-status-selector">';
-                for (let i = 0; i < attendancestatus.length; i++) {
-                    let state = attendancestatus[i];
-                    dropdown += '<button class="apsolu-status-selector dropdown-item" data-value="' + state.value + '">' +
-                        'Cocher "' + state.parentNode.textContent.trim() + '"' +
+                statuses.forEach(function(status) {
+                    dropdown += '<button class="apsolu-status-selector dropdown-item" data-value="' + status.id + '">' +
+                        'Cocher "' + $('<div>').text(status.label).html() + '"' +
                         '</button>';
-                }
+                });
 
                 // Ajoute une option permettant de décocher toutes les présences.
                 dropdown += '<div class="dropdown-divider"></div>' +
@@ -47,23 +142,19 @@ define([
                     btn.addEventListener('click', function(evnt) {
                         evnt.preventDefault(); // Prevent default click event.
 
-                        $('#apsolu-attendance-table tbody tr').each(function() {
-                            // Détermine si un des boutons radio est coché.
-                            let ischecked = $(this).find('input[type=radio]:checked').length != 0;
-                            let value = btn.getAttribute('data-value');
+                        const value = btn.getAttribute('data-value');
 
-                            if (value == 0) {
+                        presenceCells.forEach(function(cell) {
+                            const isset = getStatusInput(cell).value !== '0';
+
+                            if (value === '0') {
                                 // Le bouton "décocher" a été sélectionné.
-                                if (ischecked) {
-                                    // Si un des boutons radio est coché dans la liste, on le décoche.
-                                    $(this).find('input[type=radio]').prop('checked', false);
+                                if (isset) {
+                                    setPresenceStatus(cell, '0');
                                 }
-                            } else {
-                                // Un des boutons de présences a été sélectionné.
-                                if (!ischecked) {
-                                    // Coche le bouton radio de la liste correspondant à la présence sélectionnée.
-                                    $(this).find('input[type=radio][value=' + value + ']').prop('checked', true);
-                                }
+                            } else if (!isset) {
+                                // Seules les présences non saisies sont renseignées.
+                                setPresenceStatus(cell, value);
                             }
                         });
 
@@ -75,20 +166,30 @@ define([
 
             }
 
-            // Ajoute un évènement pour permettre de désélectionner un bouton radio.
-            $('#apsolu-attendance-table tbody tr input[type=radio]').click(function() {
-                // Supprime la propriété hasbeenpreviouslychecked sur tous les éléments radio, sauf l'élément courant.
-                var name = $(this).attr('name');
-                $('#apsolu-attendance-table tbody tr input[name="' + name + '"]').not(this).removeProp('hasbeenpreviouslychecked');
+            // On charge une seule fois la chaîne de caractères "Annuler".
+            let cancelLabel = '';
+            Str.get_string('cancel', 'core').then(function(label) {
+                cancelLabel = label;
 
-                if (this.hasbeenpreviouslychecked) {
-                    // Décoche le bouton radio qui était déjà coché avant.
-                    this.checked = false;
-                    $(this).removeProp('hasbeenpreviouslychecked');
-                } else {
-                    // Place une propriété indiquant que le bouton radio est déjà coché.
-                    this.hasbeenpreviouslychecked = true;
+                 // Initialise l'affichage des boutons d'après le statut enregistré, puis gère le changement de statut au clic.
+                presenceCells.forEach(function(cell) {
+                    setPresenceStatus(cell, getStatusInput(cell).value || '0');
+                });
+
+                return label;
+            }).catch(Notification.exception);
+
+            document.getElementById('apsolu-attendance-table').addEventListener('click', function(event) {
+                const button = event.target.closest('td.apsolu-attendance-status-form button.btn-presence-input');
+                if (button === null) {
+                    return;
                 }
+
+                const cell = button.closest('td');
+                setPresenceStatus(cell, nextStatusId(button.dataset.category, getStatusInput(cell).value));
+
+                // Mettre à jour l'état du formulaire (modifications non enregistrées).
+                dirtyPresenceForm = hasUnsavedChanges();
             });
 
             // Ajoute un évènement sur le bouton "modifier l'inscription".
@@ -262,13 +363,12 @@ define([
                     return true;
                 }
 
-                // Vérifier la valeur des groupes de boutons radio "Présence"
-                const presence_radios = $(form2).find('td[class="apsolu-attendance-status-form"]');
+                // Vérifier le statut de présence de chaque étudiant (champ caché mis à jour par les boutons "Présence")
+                const presence_cells = $(form2).find('td.apsolu-attendance-status-form');
                 var hasUnsavedChanges = false;
-                $(presence_radios).each(function() {
+                $(presence_cells).each(function() {
                     const defaultValue = $(this).find('input[name="presence_default_value"]').val();
-                    let checked = $(this).find('input[type="radio"]:checked');
-                    let val = checked.length == 1 ? checked.val() : "0";
+                    let val = $(this).find('input[name^="presences["]').val() || "0";
                     if(defaultValue != val) {
                         hasUnsavedChanges = true;
                         return false;

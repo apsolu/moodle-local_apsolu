@@ -617,3 +617,69 @@ select.tablesorter-filter {
 #page-local-apsolu-attendance-index [aria-expanded="true"] > .collapse-label-more {
     display: none;
 }
+
+/* Boutons pour gérer la prise de présence */
+.apsolu-presence-group {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: .5rem;
+}
+
+.apsolu-presence-group .btn {
+    min-width: 5.75rem; /* Largeur stable quel que soit le statut affiché. */
+    white-space: nowrap;
+    padding: .25rem .6rem .25rem .3rem;
+    --bs-btn-font-size: 0.75rem;
+}
+
+.apsolu-presence-group .btn:empty::before {
+    content: "\00a0"; /* Avant l'initialisation du JS, le bouton est vide :
+        on réserve sa hauteur pour éviter un saut de mise en page. */
+}
+
+.apsolu-presence-group .btn i {
+    vertical-align: text-bottom;
+}
+.apsolu-presence-group .btn i::before {
+    font-size: .9rem;
+}
+
+.apsolu-presence-group .btn-presence[data-selected="true"] {
+    outline: 1.5px solid var(--bs-btn-color);
+}
+
+.apsolu-presence-group .btn-absence[data-selected="true"] {
+    outline: 1.5px solid var(--bs-btn-color);
+}
+
+/* Griser le bouton qui est sélectionné au survol de l'autre bouton de la cellule qui lui est mis en évidence */
+.apsolu-presence-group:has(.btn-presence[data-selected="false"]:hover) .btn-absence[data-selected="true"] {
+    --bs-btn-color: var(--bs-secondary);
+    --bs-btn-border-color: var(--bs-secondary);
+    outline: none;
+}
+.apsolu-presence-group:has(.btn-absence[data-selected="false"]:hover) .btn-presence[data-selected="true"] {
+    --bs-btn-color: var(--bs-secondary);
+    --bs-btn-border-color: var(--bs-secondary);
+    outline: none;
+}
+
+/* Si un des deux boutons est actif, l'autre bouton est grisé */
+.apsolu-presence-group:has(.btn-presence[data-selected="true"]) .btn-absence[data-selected="false"] {
+    --bs-btn-color: var(--bs-secondary);
+    border-color: var(--bs-secondary);
+
+    &:hover {
+        border-color: var(--bs-gray-600);
+    }
+}
+
+.apsolu-presence-group:has(.btn-absence[data-selected="true"]) .btn-presence[data-selected="false"] {
+    --bs-btn-color: var(--bs-secondary);
+    border-color: var(--bs-secondary);
+
+    &:hover {
+        border-color: var(--bs-gray-600);
+    }
+}

@@ -238,21 +238,10 @@ foreach ($students as $student) {
     $processed_student->profileinformations = $profileinformations;
 
     // 2. Données liées aux présences.
-    // Contruction des infos des radio parce que mustache veut ZERO logique.
-    $presences_radios = [];
     $processed_student->presence_status = "0";
-    foreach ($statuses as $status) {
-        $radio = new stdClass();
-        $radio->label = $status->longlabel;
-        $radio->statusid = $status->id;
-        $radio->checked = 0;
-        if (isset($presences[$student->id]) && $presences[$student->id]->statusid == $status->id) {
-            $radio->checked = 1;
-            $processed_student->presence_status = $status->id;
-        }
-        $presences_radios[] = $radio;
+    if (isset($presences[$student->id])) { // Il y a déjà une présence enregistrée ?
+        $processed_student->presence_status = $presences[$student->id]->statusid;
     }
-    $processed_student->presences_radios = $presences_radios;
 
     if (isset($presences[$student->id]->description) === false) {
         $presences[$student->id] = new stdClass();
@@ -321,6 +310,40 @@ $data->students = $processed_students;
 $data->student_count = count($processed_students);
 $data->calendar = attendance::getCalendarFromSession($sessionid);
 
+// Informations pour les différents statuts de présence, sous forme de 2 boutons avec un cycle pour faire défiler les libellés.
+$presence_statuses_absence = [];
+$presence_statuses_presence = [];
+
+// Important : $statuses doivent être triés par sortorder.
+foreach ($statuses as $status) {
+    // TODO : améliorer l'attribution des icônes en ajoutant un champ dans la table mdl_apsolu_attendance_statuses.
+    $status->label = $status->longlabel;
+
+    if (empty($status->absence) == true) {  // Statut correspondant à une présence (Présent, En retard...).
+        if ($status->label == 'En retard') {
+            $status->icon = 'fa-clock';
+        } else {
+            // Tous les statuts présent sauf "En retard" ont l'icône fa-check.
+            $status->icon = 'fa-check';
+        }
+        $presence_statuses_presence[] = $status;
+    } else { // Statut correspondant à une absence (Absent, Dispensé, Excusé...)
+        if ($status->label == 'Dispensé') {
+            $status->icon = 'fa-hand';
+            $presence_statuses_absence[] = $status;
+        } else {
+            // Les autres statuts "absent" : icône fa-xmark.
+            $status->icon = 'fa-xmark';
+            if ($status->label == 'Absent') { // En premier dans la liste des statuts "absent".
+                array_unshift($presence_statuses_absence, $status);
+            } else {
+                $presence_statuses_absence[] = $status;
+            }
+        }
+    }
+}
+$presence_statuses = array_merge($presence_statuses_presence, $presence_statuses_absence);
+
 if (isset($_POST['exportcsv']) === true || isset($_POST['exportexcel']) === true) {
     $filename = 'extraction de la session ' . $session->name;
 
@@ -370,12 +393,9 @@ if (isset($_POST['exportcsv']) === true || isset($_POST['exportexcel']) === true
         $row[] = $student->email;
 
         $status = '';
-        foreach ($student->presences_radios as $radio) {
-            if (empty($radio->checked) === true) {
-                continue;
-            }
-            $status = $radio->label;
-            break;
+        if (isset($statuses[$student->presence_status])) {
+            // Seuls les statuts de présence valides sont exportés.
+            $status = $statuses[$student->presence_status]->label;
         }
         $row[] = $status;
 
@@ -468,7 +488,7 @@ $options['widgets'] = ['stickyHeaders'];
 $options['widgetOptions'] = ['stickyHeaders_filteredToTop' => true, 'stickyHeaders_offset' => '50px'];
 
 $PAGE->requires->js_call_amd('local_apsolu/sort', 'initialise', [$options]);
-$PAGE->requires->js_call_amd('local_apsolu/attendance', 'initialise');
+$PAGE->requires->js_call_amd('local_apsolu/attendance', 'initialise', [$presence_statuses]);
 
 // Select form pour la session et les options.
 $qrcodeid = null;
