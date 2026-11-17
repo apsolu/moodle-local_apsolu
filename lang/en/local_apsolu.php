@@ -1274,6 +1274,7 @@ $string['no_location'] = 'Aucun lieu';
 
 $string['address'] = 'Adresse postale';
 $string['addresses'] = 'Adresses postales';
+$string['contact'] = 'Contact';
 $string['email'] = 'Adresse de courriel';
 $string['emails'] = 'Adresses de courriel';
 $string['longitude'] = 'Longitude';

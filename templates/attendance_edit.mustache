@@ -141,7 +141,7 @@
                 <tr>
                     {{#inactive_enrolments}}<th class="table-column-shrink" data-mask-name="enrolment_state">{{#str}}attendance_enrolment_state, local_apsolu{{/str}}</th>{{/inactive_enrolments}}
                     <th class="no-mask table-column-shrink"><!--User Picture--></th>
-                    <th class="table-column-shrink" data-mask-name="email">{{#str}}email{{/str}}{{{#email}}}</th>
+                    <th class="table-column-shrink" data-mask-name="email">{{#str}}contact, local_apsolu{{/str}}</th>
                     <th class="no-mask">{{#str}}fullname, local_apsolu{{/str}}</th>
                     <th class="no-mask">{{#str}}attendance_presence, local_apsolu{{/str}}</th>
                     <th class="" data-mask-name="comment">{{#str}}attendance_comment, local_apsolu{{/str}}</th>
@@ -170,7 +170,7 @@
                         {{{picture}}}
                     {{/profilelink}}
                     </td>
-                    <td><a class="small" href="mailto:{{{email}}}">{{{email}}}</a></td>
+                    <td class="text-center fs-3"><a class="small" href="mailto:{{{email}}}"><i class="fa fa-fw fa-envelope"></i></a></td>
                     <td>
                         {{lastname}} {{firstname}}
                     </td>
@@ -183,7 +183,7 @@
                             {{/presences_radios}}
                         </div>
                     </td>
-                    <td>
+                    <td class="text-center">
                         {{#comment}}<div class="apsolu-attendance-comment mb-2">{{comment}}</div>{{/comment}}
                         <textarea name="comment[{{id}}]">{{comment}}</textarea>
                         <div class="btn btn-sm btn-info btn-apsolu-attendance-comment">
