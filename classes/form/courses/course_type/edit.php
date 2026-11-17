@@ -16,6 +16,7 @@
 
 namespace local_apsolu\form\courses\course_type;
 
+use core\param;
 use core_course\customfield\course_handler;
 use html_writer;
 use moodle_url;
@@ -176,10 +177,12 @@ class edit extends moodleform {
 
         $errors = parent::validation($data, $files);
 
-        // Contrôle que le champ 'shortname' est uniqe.
+        // Contrôle que le champ 'shortname' est unique et contient uniquement des caractères alphanumériques.
         $coursetype = $DB->get_record('apsolu_courses_types', ['shortname' => $data['shortname']]);
         if ($coursetype && $coursetype->id != $data['coursetypeid']) {
             $errors['shortname'] = get_string('erroruniquevalues', 'customfield');
+        } else if ($data['shortname'] !== param::ALPHANUMEXT->clean($data['shortname'])) {
+            $errors['shortname'] = get_string('invalidshortnameerror', 'customfield');
         }
 
         // Valide la couleur.
