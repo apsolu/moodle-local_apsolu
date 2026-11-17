@@ -330,6 +330,9 @@ define([
                 dirtyPresenceForm = hasUnsavedChanges();
             });
 
+            // Prend en compte les valeurs que le navigateur a pu restaurer au rechargement de la page.
+            dirtyPresenceForm = hasUnsavedChanges();
+
             // On ne veut pas d'alerte lors du clic sur le bouton Enregistrer
             $(form2).find('input[type="submit"]').on('click', () => {ignoreDirtyForm = true;});
 
