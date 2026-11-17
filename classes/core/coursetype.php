@@ -262,11 +262,11 @@ class coursetype extends record {
             if (isset($value['fieldid']) === true) {
                 $fieldid = $value['fieldid'];
 
-                if (isset($value['admin']) === false) {
+                if (isset($value['admin']) === false || empty($value['admin']) === true) {
                     $showinadministration = 0;
                 }
 
-                if (isset($value['public']) === false) {
+                if (isset($value['public']) === false || empty($value['public']) === true) {
                     $showonpublicpages = 0;
                 }
             }
