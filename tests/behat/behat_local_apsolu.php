@@ -17,7 +17,7 @@
 use Behat\Behat\Context\Step\Given;
 use Behat\Behat\Context\Step\When;
 use Behat\Gherkin\Node\TableNode;
-use local_apsolu\tests\behat\dataset_provider;
+use local_apsolu\tests\provider\dataset;
 
 // Note: ne jamais inclure directement les lib.php (exemple: cohort/lib.php), sinon les tests behat ne seront plus exécutés.
 // Ces fichiers commencent par `defined('MOODLE_INTERNAL') || die();` ; et dans ce contexte, c'est le `die()` qui s'applique.
@@ -65,9 +65,9 @@ class behat_local_apsolu extends behat_base {
     public function i_setup_an_environment_for_apsolu() {
         global $CFG;
 
-        require_once($CFG->dirroot . '/local/apsolu/tests/behat/dataset_provider.php');
+        require_once($CFG->dirroot . '/local/apsolu/tests/provider/dataset.php');
 
-        dataset_provider::execute();
+        dataset::execute();
     }
 
     /**

@@ -135,8 +135,19 @@ class coursetype extends record {
         }
 
         $record = new stdClass();
-        $record->shortname = strtolower(get_string('course'));
-        $record->name = get_string('course');
+
+        if (
+            (defined('PHPUNIT_UTIL') === true && PHPUNIT_TEST === true) ||
+            (defined('BEHAT_UTIL') === true && BEHAT_UTIL === true)
+        ) {
+            // Pour les tests PHPUnit et Behat, on force l'utilisation du français, puisque le jeu de données est en français.
+            $record->shortname = 'cours';
+            $record->name = 'Cours';
+        } else {
+            $record->shortname = strtolower(get_string('course'));
+            $record->name = get_string('course');
+        }
+
         // Modèle du libellé de cours: [activité] [jour] [heure début] [heure fin] [niveau].
         $record->fullnametemplate = sprintf(
             '%%%02d %%%02d %%%02d %%%02d',
@@ -154,7 +165,7 @@ class coursetype extends record {
         // Associe les champs personnalisés au type de format "cours".
         $params = ['name' => 'APSOLU', 'component' => 'core_course', 'area' => 'course', 'itemid' => 0];
         $category = $DB->get_record('customfield_category', $params, '*', MUST_EXIST);
-        $coursetype = $DB->get_record('apsolu_courses_types', ['shortname' => strtolower(get_string('course'))], '*', MUST_EXIST);
+        $coursetype = $DB->get_record('apsolu_courses_types', ['shortname' => $record->shortname], '*', MUST_EXIST);
 
         $coursefields = [
             'type' => ['showinadministration' => 1, 'showonpublicpages' => 1],

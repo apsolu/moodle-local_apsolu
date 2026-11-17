@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-namespace local_apsolu\tests\behat;
+namespace local_apsolu\tests\generator;
 
 use context_block;
 use context_course;
@@ -24,15 +24,20 @@ use core\session\manager as session_manager;
 use DateInterval;
 use DatePeriod;
 use DateTime;
+use DateTimeImmutable;
 use Exception;
+use local_apsolu\core\country;
+use local_apsolu\attendance\qrcode;
 use local_apsolu\core as Apsolu;
 use local_apsolu\core\federation;
+use local_apsolu\core\federation\adhesion;
 use local_apsolu_courses_categories_edit_form;
 use stdClass;
 use tool_langimport\controller as langimport;
 use tool_usertours\local\filter\theme;
 use tool_usertours\tour;
 use testing_data_generator;
+use UniversiteRennes2\Apsolu\Payment;
 
 /**
  * Classe aidant à la génération d'un jeu de données.
@@ -41,7 +46,7 @@ use testing_data_generator;
  * @copyright  2025 Université Rennes 2
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class dataset_provider {
+class dataset {
     /**
      * Configure un environnement complet APSOLU avec un jeu de données initialisé.
      */
@@ -56,6 +61,7 @@ class dataset_provider {
         require_once($CFG->dirroot . '/lib/testing/generator/data_generator.php');
         require_once($CFG->dirroot . '/lib/testing/generator/component_generator_base.php');
         require_once($CFG->dirroot . '/lib/testing/generator/module_generator.php');
+        require_once($CFG->dirroot . '/local/apsolu/classes/apsolu/payment.php');
 
         session_manager::init_empty_session();
         session_manager::set_user(get_admin());
@@ -189,6 +195,13 @@ class dataset_provider {
                     $presence->timemodified = $session->sessiontime;
                     $presence->sessionid = $session->id;
                     $presence->save();
+
+                    // Ajoute des QR codes aux sessions à venir pour les cours de l'enseignante.
+                    $qrcode = new qrcode();
+                    $qrcode->keycode = qrcode::generate_keycode();
+                    $qrcode->set_default_settings();
+                    $qrcode->sessionid = $session->id;
+                    $qrcode->save();
                 }
             }
         }
@@ -1359,12 +1372,82 @@ class dataset_provider {
         }
 
         // Ajoute les utilisateurs "etudiant" dans la cohorte FFSU.
+        $ignoredusers = [];
         foreach ($DB->get_records('user', ['deleted' => 0]) as $user) {
             if (str_starts_with($user->username, 'etudiant') === false && $user->username !== 'letudiant') {
+                // On ignore tous les comptes non étudiants.
+                $ignoredusers[$user->id] = $user->id;
                 continue;
             }
 
+            if ($user->username === 'letudiant') {
+                // On ajoute le compte letudiant dans la liste des rôles à ignorer afin de ne pas l'inscrire automatiquement
+                // dans le cours FFSU.
+                $ignoredusers[$user->id] = $user->id;
+            }
+
             cohort_add_member($cohort->id, $user->id);
+        }
+
+        // Inscrit 20 étudiants dans le cours FFSU.
+        $json = new stdClass();
+        $json->activity = [];
+        $json->phone2 = '';
+        $json->licensetype = json_decode(get_config('local_apsolu', 'licensetype_field_default'));
+        $json->licenseetype = get_config('local_apsolu', 'licenseetype_field_default');
+        $json->insurance = get_config('local_apsolu', 'insurance_field_default');
+
+        // Génère des dates de naissance entre 18 ans et 20 ans.
+        $today = DateTimeImmutable::createFromMutable(new DateTime()->setTime(0, 0, 0));
+        $birthdays = range(
+            $today->sub(new DateInterval('P20Y'))->getTimestamp(),
+            $today->sub(new DateInterval('P18Y'))->getTimestamp(),
+            DAYSECS
+        );
+
+        $count = 0;
+        $maxenrolments = 20;
+        foreach ($DB->get_records('cohort_members', ['cohortid' => $cohort->id]) as $record) {
+            if (isset($ignoredusers[$record->userid]) === true) {
+                // On ignore tous les comptes non étudiants et le compte letudiant.
+                continue;
+            }
+
+            if ($count >= $maxenrolments) {
+                // On quitte la boucle dès qu'on a traité 20 inscriptions.
+                break;
+            }
+
+            $plugin->enrol_user($enrol, $record->userid, $apsolurole->id, $timestart = 0, $timeend = 0, $plugin::ACCEPTED);
+
+            // Génère une adhésion FFSU.
+            $customfields = profile_user_record($record->userid);
+
+            if (isset($customfields->apsolusex) === true) {
+                if (in_array($customfields->apsolusex, ['H', 'M'], $strict = true) === true) {
+                    $json->title = 'M';
+                } else if ($customfields->apsolusex === 'F') {
+                    $json->title = 'Mme';
+                }
+            }
+
+            $json->federationnumber = Adhesion::get_federation_number_from_history($record->userid);
+
+            $today = new DateTime();
+            $today->setTime(0, 0, 0);
+
+            $adhesion = new Adhesion();
+            $adhesion->birthday = $birthdays[array_rand($birthdays)];
+            $adhesion->data = json_encode($json);
+            $adhesion->userid = $record->userid;
+            $adhesion->questionnairestatus = Adhesion::HEALTH_QUESTIONNAIRE_ANSWERED_NO;
+
+            $adhesion->federationnumberprefix = $adhesion->get_federation_number_prefix();
+            if ($adhesion->federationnumberprefix === false) {
+                continue;
+            }
+
+            $adhesion->save();
         }
     }
 
@@ -1558,6 +1641,72 @@ class dataset_provider {
             foreach ($cards as $card) {
                 $DB->execute('INSERT INTO {enrol_select_cards}(enrolid, cardid) VALUES(?, ?)', [$enrolment->id, $card->id]);
             }
+        }
+
+        // Ajoute des informations de paiments.
+        $addresses = [
+            '4 rue des Lilas',
+            '17 avenue Pasteur',
+            '3 impasse du Moulin',
+            '22 boulevard Carnot',
+            '8 rue de la Paix',
+            '51 chemin des Vignes',
+            '2 place du Marché',
+            '30 rue Voltaire',
+            '11 allée des Cèdres',
+            '6 route de Lyon',
+        ];
+        $cities = ['Lyon', 'Nantes', 'Paris', 'Reims', 'Nice'];
+        $countrycode = array_search(get_string('FR', 'countries'), Country::get_iso_3166_3());
+        if (empty($countrycode) === true) {
+            $countrycode = 250;
+        }
+
+        // On choisit un groupe d'utilisateurs (ceux qui sont inscrits dans IUT Paris) pour générer des id utilisateurs.
+        $sql = "SELECT * FROM {user} u WHERE u.institution = :institution LIMIT 6";
+        $usersgroup = $DB->get_records_sql($sql, ['institution' => 'IUT Paris']);
+
+        foreach ($usersgroup as $user) {
+            $rdmkey = array_rand($addresses);
+            $address = $addresses[$rdmkey];
+            unset($addresses[$rdmkey]);
+            $city = $cities[array_rand($cities)];
+
+            $payment = new stdClass();
+            $payment = (object) [
+                'id' => random_int(99, 999),
+                'timecreated' => time() - random_int(5000, 50000),
+                'method' => 'card',
+                'source' => 'apsolu',
+                'userid' => $user->id,
+                'paymentcenterid' => 2,
+                'status' => Payment::GIFT,
+                'amount' => random_int(10, 100),
+            ];
+
+            $DB->insert_record('apsolu_payments', $payment);
+
+            $paymentaddresses = (object) [
+                'firstname' => $user->firstname,
+                'lastname' => $user->lastname,
+                'address1' => $address,
+                'city' => $city,
+                'countrycode' => $countrycode,
+                'userid' => $user->id,
+                'timecreated' => $payment->timecreated,
+            ];
+
+            $DB->insert_record('apsolu_payments_addresses', $paymentaddresses);
+
+            $paymentitems = (object) ['paymentid' => $payment->id, 'cardid' => 2];
+            $DB->insert_record('apsolu_payments_items', $paymentitems);
+
+            $paymenttransactions = (object) [
+                'timecreated' => $payment->timecreated,
+                'reference' => bin2hex(random_bytes(2)) . '-' . $payment->id,
+                'amount' => $payment->amount,
+            ];
+            $DB->insert_record('apsolu_payments_transactions', $paymenttransactions);
         }
     }
 

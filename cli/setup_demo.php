@@ -25,14 +25,14 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use local_apsolu\tests\behat\dataset_provider;
+use local_apsolu\tests\generator\dataset;
 
 define('CLI_SCRIPT', true);
 define('APSOLU_DEMO', true);
 
 require(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
-require_once($CFG->dirroot . '/local/apsolu/tests/behat/dataset_provider.php');
+require_once($CFG->dirroot . '/local/apsolu/tests/generator/dataset.php');
 
 [$options, $unrecognized] = cli_get_params(
     [
@@ -153,7 +153,7 @@ foreach ($queries as $query) {
 
 // Initialise un nouveau jeu de données.
 cli_writeln(get_string('cli_step_initialize_a_new_dataset', 'local_apsolu'));
-dataset_provider::execute();
+dataset::execute();
 cli_writeln('');
 
 cli_writeln(get_string('the_demo_dataset_has_been_successfully_initialized', 'local_apsolu'));

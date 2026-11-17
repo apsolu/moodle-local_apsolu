@@ -17,7 +17,7 @@
 namespace local_apsolu\task;
 
 use coding_exception;
-use local_apsolu\tests\behat\dataset_provider;
+use local_apsolu\tests\generator\dataset;
 
 /**
  * Classe représentant la tâche permettant d'initier un jeu de données pour les tests Behat.
@@ -50,8 +50,8 @@ class setup_behat_data extends \core\task\adhoc_task {
             throw new coding_exception('This task can be only used by Behat CLI tool');
         }
 
-        require_once($CFG->dirroot . '/local/apsolu/tests/behat/dataset_provider.php');
+        require_once($CFG->dirroot . '/local/apsolu/tests/generator/dataset.php');
 
-        dataset_provider::execute();
+        dataset::execute();
     }
 }
