@@ -83,14 +83,14 @@ define([
                     button.dataset.selected = selected !== undefined;
 
                     // Infobulle : statut obtenu au prochain clic (rien à afficher quand le clic désélectionne).
-                    const next = selected ? cycle.find((s) => s.id ===  nextStatusId(category, currentId)) : undefined;              
+                    const next = selected ? cycle.find((s) => s.id ===  nextStatusId(category, currentId)) : undefined;
                     if (next) {
                         button.title = '→ ' + next.label;
                     } else if(selected) {
                         button.title = '→ ' + cancelLabel;
                     } else {
                         button.removeAttribute('title');
-                    } 
+                    }
                 });
             }
 
