@@ -683,3 +683,25 @@ select.tablesorter-filter {
         border-color: var(--bs-gray-600);
     }
 }
+
+#page-local-apsolu-attendance-index .contact-action-btn > button {
+    --bs-btn-color: var(--apsolu-color-custom-3);
+    --bs-btn-active-color: var(--bs-btn-color);
+    --bs-btn-hover-color: var(--bs-btn-color);
+    padding-left: .5rem;
+    padding-right: .5rem;
+    padding-top: .15rem;
+    padding-bottom: .15rem;
+    border: none;
+
+    &:hover {
+        filter: brightness(1.2);
+    }
+}
+
+#page-local-apsolu-attendance-index .contact-action-btn .dropdown-menu li .dropdown-copy {
+    color: var(--bs-gray-700);
+    &:hover {
+        color: var(--bs-dropdown-link-hover-color);
+    }
+}

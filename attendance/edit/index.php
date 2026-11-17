@@ -489,6 +489,7 @@ $options['widgetOptions'] = ['stickyHeaders_filteredToTop' => true, 'stickyHeade
 
 $PAGE->requires->js_call_amd('local_apsolu/sort', 'initialise', [$options]);
 $PAGE->requires->js_call_amd('local_apsolu/attendance', 'initialise', [$presence_statuses]);
+$PAGE->requires->js_call_amd('core/copy_to_clipboard');
 
 // Select form pour la session et les options.
 $qrcodeid = null;
