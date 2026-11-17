@@ -146,6 +146,11 @@ $queries[] = 'TRUNCATE {apsolu_periods}';
 $queries[] = 'TRUNCATE {apsolu_roles}';
 $queries[] = 'TRUNCATE {apsolu_skills}';
 $queries[] = 'TRUNCATE {apsolu_skills_descriptions}';
+$queries[] = 'DELETE FROM {apsolu_courses_fields}
+                    WHERE coursetypeid NOT IN (SELECT id
+                                                 FROM {apsolu_courses_types}
+                                                WHERE shortname = "cours")';
+$queries[] = 'DELETE FROM {apsolu_courses_types} WHERE shortname != "cours"';
 
 foreach ($queries as $query) {
     $DB->execute($query);
