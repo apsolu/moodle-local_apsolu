@@ -31,16 +31,18 @@ use local_apsolu\event\reset_updated;
 use local_apsolu\observer\reset as observer;
 use local_apsolu\task\reset_courses as resetTask;
 use local_apsolu\task\reset_courses_notify as notifyTask;
-use local_apsolu\tests\phpunit\dataset_provider;
+use local_apsolu\tests\generator\dataset;
 use moodle_exception;
 use stdClass;
+use testing_data_generator;
+use webservice;
 
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
 
 require_once($CFG->dirroot . '/course/lib.php');
-require_once($CFG->dirroot . '/local/apsolu/tests/phpunit/dataset_provider.php');
+require_once($CFG->dirroot . '/local/apsolu/tests/generator/dataset.php');
 
 /**
  * Classe de tests pour les fonctions de réinitialisation. Couvre certaines fonctions des classes :
@@ -59,6 +61,69 @@ final class reset_test extends \advanced_testcase {
         $this->set_config(['allusers' => true, 'oldusers' => false, 'selectenrolments' => false]);
 
         $this->resetAfterTest();
+    }
+
+    /**
+     * Génère des données supplémentaires.
+     *
+     * @return void
+     */
+    protected function setup_extra_dataset(): void {
+        global $CFG, $DB;
+
+        // Initialise la date de dernière connexion des utilisateurs.
+        $lastweek = time() - (10 * DAYSECS); // Dernière connexion il y a 10 jours.
+        $lastyear = $lastweek - YEARSECS;
+
+        $sql = "UPDATE {user} SET firstaccess = :firstaccess, lastaccess = :lastaccess";
+        $DB->execute($sql, ['firstaccess' => $lastweek, 'lastaccess' => $lastweek]);
+
+        // Initialise d'autres comptes utilisateurs.
+        $users = [];
+
+        // Ajoute un administrateur Shibboleth.
+        $users[] = ['username' => 'useradmin', 'auth' => 'shibboleth', 'firstaccess' => $lastweek, 'lastaccess' => $lastweek];
+
+        // Ajoute un administrateur et enseignant ne s'étant pas connecté depuis plus d'un an.
+        $users[] = ['username' => 'teacheradmin', 'auth' => 'manual', 'firstaccess' => $lastyear, 'lastaccess' => $lastyear];
+
+        // Ajoute un enseignant utilisant les webservices.
+        $users[] = ['username' => 'teacherws', 'auth' => 'manual', 'firstaccess' => $lastyear, 'lastaccess' => $lastyear];
+
+        // Ajoute un enseignant ne s'étant pas connecté depuis plus d'un an.
+        $users[] = ['username' => 'oldteacher', 'auth' => 'manual', 'firstaccess' => $lastyear, 'lastaccess' => $lastyear];
+
+        // Ajoute un enseignant ne s'étant pas connecté depuis plus d'un an.
+        $users[] = ['username' => 'oldstudent1', 'auth' => 'shibboleth', 'firstaccess' => $lastyear, 'lastaccess' => $lastyear];
+        $users[] = ['username' => 'oldstudent2', 'auth' => 'shibboleth', 'firstaccess' => $lastyear, 'lastaccess' => $lastyear];
+
+        $generator = new testing_data_generator();
+        foreach ($users as $user) {
+            $record = $generator->create_user($user);
+
+            if (str_ends_with($user['username'], 'admin') === true) {
+                set_config('siteadmins', $CFG->siteadmins . ',' . $record->id);
+            }
+
+            if (str_ends_with($user['username'], 'ws') === true) {
+                // Ajoute un utilisateur webservice.
+                require_once($CFG->dirroot . '/webservice/lib.php');
+                $webservicemanager = new webservice();
+                $testservice = (object) [
+                    'name' => 'Service test',
+                    'shortname' => 'servicetest',
+                    'enabled' => 0,
+                    'restrictedusers' => 0,
+                    'timecreated' => time(),
+                ];
+                $serviceid = $DB->insert_record('external_services', $testservice);
+
+                $serviceuser = new stdClass();
+                $serviceuser->externalserviceid = $serviceid;
+                $serviceuser->userid = $record->id;
+                $webservicemanager->add_ws_authorised_user($serviceuser);
+            }
+        }
     }
 
     /** Initialise la configuration (valeurs en cache) avec des valeurs par défaut (réinitialisation non active)
@@ -573,7 +638,8 @@ final class reset_test extends \advanced_testcase {
         $reset->load_default_settings();
 
         // Mise en place de la BDD de tests.
-        dataset_provider::execute();// Le provider de données de test est susceptible d'envoyer un email.
+        dataset::execute(); // Le provider de données de test est susceptible d'envoyer un email.
+        $this->setup_extra_dataset();
 
         // Tables qui seront vidées.
         $sqlpurges = [];
@@ -746,7 +812,8 @@ final class reset_test extends \advanced_testcase {
 
         // Reset all users.
         // Mise en place de la BDD de tests.
-        dataset_provider::execute();
+        dataset::execute();
+        $this->setup_extra_dataset();
 
         $sql = 'SELECT COUNT(*) as nb from {user}';
         $allusers = $DB->get_record_sql($sql);
