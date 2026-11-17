@@ -99,7 +99,7 @@
                 "presence_course": 1,
                 "presence_activity": 2,
                 "informations_alert": 1,
-                "profileinformations": "<img class=\"icon \" title=\"dû\" width=\"12px\" height=\"12px\" alt=\"dû\" src=\"https://apsolu.fr/apsolu/theme/image.php?theme=apsolu&amp;component=local_apsolu&amp;image=t%2Fdue\" /> Carte SPORT",
+                "profileinformations": "<img class=\"icon \" title=\"dû\" width=\"12\" height=\"12\" alt=\"dû\" src=\"https://apsolu.fr/apsolu/theme/image.php?theme=apsolu&amp;component=local_apsolu&amp;image=t%2Fdue\"> Carte SPORT",
                 "unauthorizedenrolments": "Le rôle attribué n’est pas valide dans ce contexte."
             }
         ]
@@ -154,7 +154,7 @@
                     </td>
                     <td class="apsolu-attendance-status-form">
                         <input type="hidden" name="presence_default_value" value="{{ presence_status }}">
-                        <input type="hidden" name="presences[{{id}}]" value="{{ presence_status }}" autocomplete="off">
+                        <input type="hidden" name="presences[{{id}}]" value="{{ presence_status }}">
                         <div class="apsolu-presence-group" role="group" aria-label="{{#str}}attendance_presence, local_apsolu{{/str}} : {{lastname}} {{firstname}}">
                             <button type="button" class="btn btn-sm btn-outline-secondary btn-presence-input btn-presence" data-category="presence"></button>
                             <button type="button" class="btn btn-sm btn-outline-secondary btn-presence-input btn-absence" data-category="absence"></button>
