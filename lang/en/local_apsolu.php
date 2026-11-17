@@ -1321,6 +1321,9 @@ $string['federation_number_help'] = 'Si par le passé, vous avez déjà pris une
 Si vous n’avez jamais pris de licence à la FFSU, vous devez laisser ce champ vide.';
 $string['medical_certificate'] = 'Certificat médical';
 $string['federation_paid'] = 'Adhésion payée';
+$string['federation_licence_assigned'] = 'Licence attribuée';
+$string['federation_licence_requested'] = 'Demande d’adhésion en cours de traitement';
+$string['federation_licence_request_status'] = 'Statut de la licence';
 
 // Misc.
 $string['empty_field'] = 'Le champ « {$a} » ne peut pas être vide.';
