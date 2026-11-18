@@ -1,10 +1,11 @@
 define([
   "jquery",
   'core/notification',
+  "enrol_select/jquery.popupoverlay",
   "core/modal_save_cancel",
   'core/str',
   "core/modal_events"
-], function($, Notification, ModalSaveCancel, Str, ModalEvents) {
+], function($, Notification, PopupOverlay, ModalSaveCancel, Str, ModalEvents) {
     return {
         initialise: function(statuses) {
             // Un cycle de statuts par bouton : le 1er statut de chaque cycle est celui affiché quand rien n'est sélectionné.
