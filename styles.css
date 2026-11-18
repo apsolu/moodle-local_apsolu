@@ -705,3 +705,52 @@ select.tablesorter-filter {
         color: var(--bs-dropdown-link-hover-color);
     }
 }
+
+#apsolu-attendance-popup {
+    background-color: var(--bs-gray-300);
+    min-width: 20%;
+    max-width: 50%;
+    text-align: justify;
+    padding: 0;
+    cursor: default;
+    border-radius: 10px;
+}
+
+#apsolu-attendance-popup:active,
+#apsolu-attendance-popup:focus {
+    outline-width: 5px !important; /* stylelint-disable-line declaration-no-important */
+    outline-style: outset !important; /* stylelint-disable-line declaration-no-important */
+    outline-color: var(--bs-primary) !important; /* stylelint-disable-line declaration-no-important */
+    outline-offset: 1px !important; /* stylelint-disable-line declaration-no-important */
+}
+
+#apsolu-attendance-ajax-edit-enrolment {
+
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+
+
+    & .popup-header {
+        margin: 0;
+        padding: 20px 0 20px 25px;
+        background-color: var(--bs-blue);
+        border-radius: 10px 10px 0 0;
+        color: var(--bs-light);
+        font-size: 1.125rem;
+    }
+
+    & div[data-groupname="buttonar"] div[data-fieldtype="group"] {
+        flex-direction: row;
+    }
+
+    & .popup-header + p {
+        margin: 15px;
+    }
+
+    & form {
+        margin: 10px 10px 25px 25px;
+    }
+
+}

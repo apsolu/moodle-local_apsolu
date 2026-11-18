@@ -103,6 +103,7 @@ $picture = new user_picture($student);
 $picture->size = 50;
 
 $json->form = '<div id="apsolu-attendance-ajax-edit-enrolment">';
+$json->form .= '<div class="popup-header">' . get_string("attendance_edit_enrolment", "local_apsolu") . '</div>';
 
 $json->form .= '<p>' . $OUTPUT->render($picture) . ' ' . $student->firstname . ' ' . $student->lastname . '</p>';
 

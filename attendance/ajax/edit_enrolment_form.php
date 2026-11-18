@@ -19,7 +19,7 @@ defined('MOODLE_INTERNAL') || die;
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * Classe pour le formulaire permettant de prendre les présences.
+ * Classe pour le formulaire permettant de modifier une inscription depuis la page de prise des présences d'une session.
  *
  * @package    local_apsolu
  * @copyright  2017 Université Rennes 2

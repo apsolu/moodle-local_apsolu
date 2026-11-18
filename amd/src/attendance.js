@@ -225,7 +225,6 @@ define([
                     }
                 });
 
-                popup.css({backgroundColor: '#EEEEEE', padding: '.5em', cursor: 'default', maxWidth: '50%', textAlign: 'justify'});
                 popup.popup('show');
             });
 
