@@ -1227,7 +1227,7 @@ class dataset {
             $manualplugin->enrol_user(
                 $manualinstance,
                 $user->id,
-                $studentroleid = 5,
+                $studentroleid = 5, // On attribue le rôle "étudiant" aux enseignants dans le cours collaboratif.
                 $timestart = 0,
                 $timeend = 0,
                 $status = ENROL_USER_ACTIVE
@@ -1349,11 +1349,11 @@ class dataset {
             role_cap_duplicate($sourcerole, $role->id);
         }
 
-        $apsolurole = new Apsolu\role();
-        $apsolurole->id = $role->id;
-        $apsolurole->color = 'cornflowerblue';
-        $apsolurole->fontawesomeid = 'star';
-        $apsolurole->save();
+        $federationrole = new Apsolu\role();
+        $federationrole->id = $role->id;
+        $federationrole->color = 'cornflowerblue';
+        $federationrole->fontawesomeid = 'star';
+        $federationrole->save();
 
         // Crée un centre de paiement.
         $center = new stdClass();
@@ -1502,7 +1502,7 @@ class dataset {
                 break;
             }
 
-            $plugin->enrol_user($enrol, $record->userid, $apsolurole->id, $timestart = 0, $timeend = 0, $plugin::ACCEPTED);
+            $plugin->enrol_user($enrol, $record->userid, $federationrole->id, $timestart = 0, $timeend = 0, $plugin::ACCEPTED);
 
             // Génère une adhésion FFSU.
             $customfields = profile_user_record($record->userid);
