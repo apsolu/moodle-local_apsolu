@@ -8,7 +8,7 @@
 
     Data attributes required for JS:
     * data-userid, data-courseid, data-enrolid, data-statusid, data-roleid
-    * data-category, data-selected
+    * data-category
 
     Context variables required for this template:
     * wwwroot
@@ -23,26 +23,6 @@
     * student_count
     * calendar
     * students
-        * id
-        * status
-        * roleid
-        * enrol
-        * isguest
-        * active_enrolment
-        * enrolment_type
-        * enrolment_list
-        * enrolment_icon
-        * picture
-        * email
-        * firstname
-        * lastname
-        * presence_status (id du statut de présence enregistré, 0 si aucun)
-        * comment
-        * presence_course
-        * presence_activity
-        * informations_alert
-        * profileinformations
-        * unauthorizedenrolments
 
     Example context (json):
     {
@@ -58,52 +38,7 @@
         "inactive_enrolments": 1,
         "student_count": 3,
         "calendar": "Semestre 2",
-        "students": [
-            {
-                "id": 42,
-                "enrolid": 51,
-                "status": 1,
-                "roleid": 15,
-                "enrol": "select",
-                "isguest": 0,
-                "active_enrolment": 1,
-                "enrolment_type": "Pratique personnelle",
-                "enrolment_list": "Accepté",
-                "enrolment_icon": "fa fa-solid fa-check list text-custom",
-                "picture": "<span>JM</span>",
-                "firstname": "Jean",
-                "lastname": "Martin",
-                "presence_status": 0,
-                "comment": "Commentaire",
-                "presence_course": 1,
-                "presence_activity": 2,
-                "informations_alert": 0,
-                "profileinformations": "",
-                "unauthorizedenrolments": ""
-            },
-            {
-                "id": 43,
-                "enrolid": 51,
-                "status": 2,
-                "roleid": 16,
-                "enrol": "select",
-                "isguest": 0,
-                "active_enrolment": 1,
-                "enrolment_type": "Non évalué",
-                "enrolment_list": "Accepté",
-                "enrolment_icon": "fa fa-solid fa-circle-question list text-success",
-                "picture": "<span>LD</span>",
-                "firstname": "Léa",
-                "lastname": "Durand",
-                "presence_status": 1,
-                "comment": "Commentaire",
-                "presence_course": 1,
-                "presence_activity": 2,
-                "informations_alert": 1,
-                "profileinformations": "<img class=\"icon \" title=\"dû\" width=\"12\" height=\"12\" alt=\"dû\" src=\"https://apsolu.fr/apsolu/theme/image.php?theme=apsolu&amp;component=local_apsolu&amp;image=t%2Fdue\"> Carte SPORT",
-                "unauthorizedenrolments": "Le rôle attribué n’est pas valide dans ce contexte."
-            }
-        ]
+        "students": []
     }
 }}
 
@@ -133,96 +68,7 @@
             </thead>
             <tbody class="align-children-middle">
                 {{#students}}
-                <tr class="apsolu-attendance-row" data-userid="{{id}}">
-                    {{#inactive_enrolments}}
-                        {{#isguest}}<td class="text-center text-muted">{{#str}}guest, local_apsolu{{/str}}</td>{{/isguest}}
-                        {{#active_enrolment}}<td class="text-center">{{#str}}active{{/str}}</td>{{/active_enrolment}}
-                        {{^isguest}}{{^active_enrolment}}<td class="text-center table-warning">{{#str}}inactive{{/str}}</td>{{/active_enrolment}}{{/isguest}}
-                    {{/inactive_enrolments}}
-                    <td class="profilelink">
-                    {{#profilelink}}
-                        <a class="d-inline-block aabtn" href="{{{profilelink}}}">
-                        {{{picture}}}
-                        </a>
-                    {{/profilelink}}
-                    {{^profilelink}}
-                        {{{picture}}}
-                    {{/profilelink}}
-                    </td>
-                    <td class="text-center">
-                        {{#email}}
-                         <input type="hidden" name="emailaddress" aria-hidden=true id="email-{{id}}" value={{{email}}}>
-                        <div class="contact-action-btn">        
-                            <button type="button" class="btn fs-5"
-                                    data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
-                                    aria-label="{{#str}}contact, local_apsolu{{/str}}"><i class="fa fa-fw fa-envelope" aria-hidden="true"></i></button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li>
-                                    <a class="dropdown-item dropdown-mailto" href="mailto:{{email}}"
-                                        aria-label="{{#str}}write_to_email_address, local_apsolu, {{email}}{{/str}}">
-                                        <i class="fa fa-fw fa-envelope me-2" aria-hidden="true"></i>{{email}}</a>
-                                </li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li>
-                                    <button type="button" class="dropdown-item dropdown-copy" data-action="copytoclipboard"
-                                            data-clipboard-target="#email-{{id}}">
-                                        <i class="fa fa-fw fa-copy me-2" aria-hidden="true"></i>{{#str}}copy_email_address, local_apsolu{{/str}}
-                                    </button>
-                                </li>
-                            </ul>
-                        </div>
-                        {{/email}}
-                    </td>
-                    <td class="username">
-                        {{lastname}} {{firstname}}
-                    </td>
-                    <td class="apsolu-attendance-status-form">
-                        <input type="hidden" name="presence_default_value" value="{{ presence_status }}">
-                        <input type="hidden" name="presences[{{id}}]" value="{{ presence_status }}">
-                        <div class="apsolu-presence-group" role="group" aria-label="{{#str}}attendance_presence, local_apsolu{{/str}} : {{lastname}} {{firstname}}">
-                            <button type="button" class="btn btn-sm btn-outline-secondary btn-presence-input btn-presence" data-category="presence"></button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary btn-presence-input btn-absence" data-category="absence"></button>
-                        </div>
-                    </td>
-                    <td class="text-center">
-                        {{#comment}}<div class="apsolu-attendance-comment mb-2">{{comment}}</div>{{/comment}}
-                        <textarea name="comment[{{id}}]">{{comment}}</textarea>
-                        <div class="btn btn-sm btn-info btn-apsolu-attendance-comment">
-                            {{^comment}}{{#pix}} e/insert, core{{/pix}} <span>Ajouter</span>{{/comment}}
-                            {{#comment}}{{#pix}} b/document-edit, core{{/pix}} <span>Modifier</span>{{/comment}}
-                        </div>
-                    </td>
-                    <td>
-                        {{#str}}attendance_course_presences, local_apsolu, {{presence_course}}{{/str}}
-                        {{#presence_activity}}<br>{{#str}}attendance_activity_presences, local_apsolu, {{presence_activity}}{{/str}}{{/presence_activity}}
-                    </td>
-                    <td class="text-center">{{enrolment_type}}</td>
-                    {{#invalid_enrolments}}
-                        <td class="text-center capitalize">
-                        {{#enrolment_list}}
-                            <i class='icon {{enrolment_icon}}'></i>
-                            {{enrolment_list}}
-                        {{/enrolment_list}}
-                        </td>
-                    {{/invalid_enrolments}}
-                    <td class="{{#informations_alert}}table-danger{{/informations_alert}}">
-                        <div class='d-flex flex-column'>
-                        {{#isguest}}<span class='text-nowrap'><i class="fa fa-fw fa-user-plus icon iconsmall me-2" title="{{#str}}guest, local_apsolu{{/str}}" aria-label="{{#str}}guest, local_apsolu{{/str}}" role="img"></i>{{#str}}attendance_ontime_enrolment, local_apsolu{{/str}}</span>{{/isguest}}
-                        {{#profileinformations}}<span>{{{.}}}</span>{{/profileinformations}}
-                        {{#unauthorizedenrolments}}
-                            {{#str}}attendance_forbidden_enrolment, local_apsolu{{/str}}
-                            <p class="collapse small my-0" id="forbiddenenrolment-userid-{{id}}">{{{.}}}</p>
-                            <a href="#forbiddenenrolment-userid-{{id}}" class="small mt-1 d-block" role="button" data-bs-toggle="collapse" aria-expanded=false aria-controls="forbiddenenrolment-userid-{{id}}"><span class="collapse-label-more">{{#str}}learnmoreabout, local_apsolu{{/str}}</span><span class="collapse-label-less">{{#str}}less, local_apsolu{{/str}}</span></a>
-                        {{/unauthorizedenrolments}}
-                        </div>
-                    </td>
-                    {{#isactive}}
-                        <td class="text-center">
-                            {{#isenroled}}<a class="btn btn-sm btn-info apsolu-attendance-edit-enrolments" data-userid="{{id}}" data-courseid="{{courseid}}" data-enrolid="{{enrolid}}" data-ueid="{{ueid}}" >{{#str}}attendance_edit_enrolment, local_apsolu{{/str}}</a>{{/isenroled}}
-                            {{^isenroled}}<a class="btn btn-sm btn-info apsolu-attendance-edit-enrolments" data-userid="{{id}}" data-courseid="{{courseid}}" data-enrolid="{{enrolid}}">{{#str}}attendance_enrol_now, local_apsolu{{/str}}</a>{{/isenroled}}
-                        </td>
-                    {{/isactive}}
-                </tr>
+                    {{> local_apsolu/attendance_user_presence}}
                 {{/students}}
             </tbody>
         </table>
