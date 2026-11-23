@@ -30,6 +30,7 @@ use local_apsolu\core\attendance;
 use local_apsolu\core\attendancesession;
 use local_apsolu\core\customfields;
 use local_apsolu\enrolment;
+use local_apsolu\attendance\presence;
 
 defined('MOODLE_INTERNAL') || die;
 
@@ -128,12 +129,7 @@ uasort($students, fn($a, $b) =>
     ?: $collator->compare($a->firstname, $b->firstname));
 
 // Traiter les données du formulaire pour mettre à jour les présences de la session.
-$presences = $DB->get_records(
-    'apsolu_attendance_presences',
-    ['sessionid' => $sessionid],
-    $sort = '',
-    $fields = 'studentid, statusid, description, id'
-);
+$presences = presence::get_session_presences($sessionid);
 
 $roles = role_fix_names($DB->get_records('role'));
 
@@ -197,13 +193,12 @@ if (isset($_POST['apsolu']) === true) {
 }
 
 $global_presences = attendance::getAllCalendarPresences($sessionid);
-$statuses = $DB->get_records('apsolu_attendance_statuses', $conditions = null, $sort = 'sortorder');
+
 $payments = Payment::get_users_cards_status_per_course($courseid);
 $paymentsimages = Payment::get_statuses_images();
 
 // Construction des profils utilisateurs à afficher dans le tableau.
 $processed_students = [];
-
 foreach ($students as $student) {
     if (
         // Les utilisateurs (hors invités) sans inscription valide / active si l'option correspondante
@@ -214,108 +209,12 @@ foreach ($students as $student) {
         continue;
     }
 
-    // 1. Données liées au profil.
-    $processed_student = new stdClass();
-    $processed_student->id = $student->id;
+    $student->picture = $OUTPUT->user_picture($student, ['size' => 50, 'link' => false]);
+    $student->payments = $payments[$student->id] ?? [];
+    $student->presence = $presences[$student->id] ?? null;
+    $student->globalpresences = $global_presences[$student->id] ?? null;
 
-    // Affichage du lien vers le profil utilisateur.
-    if ($student->isguest) {
-        // Si l'étudiant n'est pas inscrit au cours : la photo renvoie vers le profil
-        // à condition que l'utilisateur courant aie le droit de consulter ce profil, soit parce qu'il est
-        // gestionnaire ou administrateur soit parce que l'étudiant est inscrit dans un autre de ses cours.
-        if (user_can_view_profile($student, null)) {
-            $processed_student->profilelink = new moodle_url('/user/profile.php', ['id' => $student->id]);
-        }
-    } else {
-        // Si l'étudiant est inscrit : la photo renvoie vers la vue du profil utilisateur dans le contexte du cours.
-        $processed_student->profilelink = new moodle_url('/user/view.php', ['id' => $student->id, 'course' => $course->id]);
-    }
-
-    $processed_student->picture = $OUTPUT->user_picture($student, ['size' => 50, 'link' => false]);
-    $processed_student->firstname = $student->firstname;
-    $processed_student->lastname = $student->lastname;
-    $processed_student->idnumber = $student->idnumber;
-    $processed_student->email = $student->email;
-    $processed_student->informations_alert = 0; // Le bloc Informations contient-il une donnée à mettre en avant ?
-
-    $profileinformations = [];
-    if (isset($student->apsolusesame) === false || $student->apsolusesame !== '1') {
-        $profileinformations[] = get_string('attendance_invalid_account', 'local_apsolu');
-        $processed_student->informations_alert = 1;
-    }
-    if (isset($payments[$student->id]) === true) {
-        foreach ($payments[$student->id] as $card) {
-            $profileinformations[] = $paymentsimages[$card->status]->image . ' ' . $card->fullname;
-            if ($card->status === Payment::DUE) {
-                $processed_student->informations_alert = 1;
-            }
-        }
-    }
-    $processed_student->profileinformations = $profileinformations;
-
-    // 2. Données liées aux présences.
-    $processed_student->presence_status = "0";
-    if (isset($presences[$student->id])) { // Il y a déjà une présence enregistrée ?
-        $processed_student->presence_status = $presences[$student->id]->statusid;
-    }
-
-    if (isset($presences[$student->id]->description) === false) {
-        $presences[$student->id] = new stdClass();
-        $presences[$student->id]->description = '';
-    }
-    $processed_student->comment = $presences[$student->id]->description;
-
-    // Calcul le nombre de présences au cours.
-    $processed_student->presence_course = 0;
-    $processed_student->presence_activity = 0;
-    if (isset($global_presences[$student->id])) {
-        $processed_student->presence_course = $global_presences[$student->id]->total_course;
-        // On n'affiche le total par activité uniquement si il difféère du total par cours.
-        if ($global_presences[$student->id]->total_course != $global_presences[$student->id]->total_activity) {
-            $processed_student->presence_activity = $global_presences[$student->id]->total_activity;
-        }
-    }
-
-    // 3. Données liées à l'inscription.
-    if ($student->isguest) {
-        $processed_student->isguest = true;
-        $processed_student->enrolment_type = '-';
-        $processed_student->enrolment_list = get_string('no_enrolment', 'local_apsolu');
-    } else {
-        $processed_student->ueid = $student->enrolment->ueid;
-        $processed_student->roleid = $student->enrolment->roleid;
-        $processed_student->statusid = $student->enrolment->status;
-
-        // Inscription en cours ou passée ?
-        $processed_student->active_enrolment = $student->enrolment->isactive;
-
-        // Type d'inscription (rôle).
-        $processed_student->enrolment_type = $roles[$student->enrolment->roleid]->name ?? '-';
-
-        // Liste d'inscription.
-        $processed_student->enrolment_list = get_enrol_list_fieldvalue($student->enrolment->status, 'status', false, false);
-        if ($getinvalidenrolments) {
-            $processed_student->enrolment_icon = get_list_icon_classname($student->enrolment->status);
-        }
-
-        // L'inscription existe, mais n'est pas valide (rôle, cohorte, population...).
-        $unauthorizedenrolments = [];
-        if ($student->enrolment->isroleauthorized === false) {
-            $unauthorizedenrolments[] = get_string('attendance_forbidden_role', 'local_apsolu');
-            $processed_student->informations_alert = 1;
-        }
-        if ($student->enrolment->isuserauthorized === false) {
-            $unauthorizedenrolments[] = get_string('attendance_forbidden_userprofile', 'local_apsolu');
-            $processed_student->informations_alert = 1;
-        }
-        $processed_student->unauthorizedenrolments = implode(" ", $unauthorizedenrolments);
-    }
-
-    // Critère pour savoir si l'étudiant possède une inscription active (méthode d'enrolment + dates de début et de fin
-    // d'enrolment de l'utilisateur) par rapport à la date de la session.
-    $processed_student->isenroled = $student->isguest == false && $student->enrolment->isactive == true;
-
-    $processed_students[] = $processed_student;
+    $processed_students[] = presence::process_student($student, $course->id, $paymentsimages, $roles);
 }
 
 // Construction des paramètres de la page.
@@ -333,38 +232,7 @@ $data->student_count = count($processed_students);
 $data->calendar = attendance::getCalendarFromSession($sessionid);
 
 // Informations pour les différents statuts de présence, sous forme de 2 boutons avec un cycle pour faire défiler les libellés.
-$presence_statuses_absence = [];
-$presence_statuses_presence = [];
-
-// Important : $statuses doivent être triés par sortorder.
-foreach ($statuses as $status) {
-    // TODO : améliorer l'attribution des icônes en ajoutant un champ dans la table mdl_apsolu_attendance_statuses.
-    $status->label = $status->longlabel;
-
-    if (empty($status->absence) == true) {  // Statut correspondant à une présence (Présent, En retard...).
-        if ($status->label == 'En retard') {
-            $status->icon = 'fa-clock';
-        } else {
-            // Tous les statuts présent sauf "En retard" ont l'icône fa-check.
-            $status->icon = 'fa-check';
-        }
-        $presence_statuses_presence[] = $status;
-    } else { // Statut correspondant à une absence (Absent, Dispensé, Excusé...)
-        if ($status->label == 'Dispensé') {
-            $status->icon = 'fa-hand';
-            $presence_statuses_absence[] = $status;
-        } else {
-            // Les autres statuts "absent" : icône fa-xmark.
-            $status->icon = 'fa-xmark';
-            if ($status->label == 'Absent') { // En premier dans la liste des statuts "absent".
-                array_unshift($presence_statuses_absence, $status);
-            } else {
-                $presence_statuses_absence[] = $status;
-            }
-        }
-    }
-}
-$presence_statuses = array_merge($presence_statuses_presence, $presence_statuses_absence);
+$presence_statuses = presence::get_statuses();
 
 if (isset($_POST['exportcsv']) === true || isset($_POST['exportexcel']) === true) {
     $filename = 'extraction de la session ' . $session->name;
@@ -397,6 +265,8 @@ if (isset($_POST['exportcsv']) === true || isset($_POST['exportexcel']) === true
 
     // Définit le contenu principal.
     $rows = [];
+    $statuses = array_flip(array_column($presence_statuses, 'id'));
+
     foreach ($data->students as $student) {
         $row = [];
         $row[] = $session->name;
@@ -417,7 +287,7 @@ if (isset($_POST['exportcsv']) === true || isset($_POST['exportexcel']) === true
         $status = '';
         if (isset($statuses[$student->presence_status])) {
             // Seuls les statuts de présence valides sont exportés.
-            $status = $statuses[$student->presence_status]->label;
+            $status = $presence_statuses[$statuses[$student->presence_status]]->label;
         }
         $row[] = $status;
 
