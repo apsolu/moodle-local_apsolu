@@ -1,0 +1,40 @@
+{{!
+    @template local_apsolu/attendance_enrolment_popup
+
+    Template Moodle pour la popup de modification/ajout d'une inscription depuis le tableau de gestion des présences d'une session.
+    Le template permet de créer une popup vierge, le formulaire est ajouté en js ainsi que les informations propres à l'étudiant.
+
+    Classes required for JS:
+    * apsolu-attendance-popup, apsolu-attendance-ajax-edit-enrolment, popup-form, alert
+    * popup-userprofile, userpicture, username
+
+    Data attributes required for JS:
+    * data-userid
+
+    Context variables required for this template:
+    * userid
+    * editenrolment
+
+    Example context (json):
+    {
+        "userid": 45,
+        "editenrolment": true
+    }
+}}
+
+
+<div id="apsolu-attendance-popup" data-userid={{userid}}>
+    <div id="apsolu-attendance-ajax-edit-enrolment">
+        <div class="popup-header d-flex">
+            {{#editenrolment}}{{#str}}attendance_edit_enrolment, local_apsolu{{/str}}{{/editenrolment}}
+            {{^editenrolment}}{{#str}}attendance_enrol_now, local_apsolu{{/str}}{{/editenrolment}}
+            <button class="btn btn-close btn-close-white" aria-label="Fermer">
+        </div>
+
+        <p class="popup-userprofile"><span class="userpicture"></span><span class="username ms-3"></span></p>
+
+        <p class="alert alert-success d-none"></p>
+
+        <div class="popup-form"></div>
+    </div>
+</div>

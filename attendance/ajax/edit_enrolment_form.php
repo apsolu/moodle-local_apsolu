@@ -56,6 +56,9 @@ class edit_enrolment_form extends moodleform {
         $mform->addElement('hidden', 'enrolid', null);
         $mform->setType('enrolid', PARAM_INT);
 
+        $mform->addElement('hidden', 'ueid', null);
+        $mform->setType('ue', PARAM_INT);
+
         // Submit buttons.
         $buttonarray[] = &$mform->createElement('submit', 'submitbutton', get_string('savechanges'));
 

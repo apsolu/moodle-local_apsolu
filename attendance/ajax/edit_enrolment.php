@@ -15,12 +15,14 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Script ajax gérant l'inscription à une session de cours.
+ * Script ajax gérant l'inscription à un cours depuis la page de gestion des présences.
  *
  * @package    local_apsolu
  * @copyright  2017 Université Rennes 2
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+use local_apsolu\core\attendancesession;
 
 define('AJAX_SCRIPT', true);
 
@@ -30,9 +32,8 @@ require_once($CFG->dirroot . '/local/apsolu/attendance/ajax/edit_enrolment_form.
 
 $userid = required_param('userid', PARAM_INT); // User id.
 $courseid = required_param('courseid', PARAM_INT); // Course id.
-$enrolid = required_param('enrolid', PARAM_INT); // Enrol id.
-$statusid = required_param('statusid', PARAM_INT); // Status id (user enrolment status).
-$roleid = required_param('roleid', PARAM_INT); // Role id.
+$enrolid = required_param('enrolid', PARAM_INT); // Enrolment method id (currently open).
+$ueid = optional_param('ueid', 0, PARAM_INT); // User enrolment id (for already enrolled users only).
 
 // Set permissions.
 $course = get_course($courseid);
@@ -45,8 +46,35 @@ require_capability('moodle/course:update', $context);
 
 $PAGE->set_context($context);
 
+// The user is already enroled (with active enrolment).
+if (empty($ueid) == false) {
+    $sql = "SELECT ue.enrolid, ue.status, ra.roleid
+                FROM {user_enrolments} ue
+                JOIN {role_assignments} ra ON ra.itemid = ue.enrolid AND ra.userid = :userid
+                WHERE ue.id = :ueid";
+    $userenrolment = $DB->get_record_sql($sql, ['ueid' => $ueid, 'userid' => $userid]);
+    // The user enrolment method is not the same as the only currently available enrolment method.
+    if (empty($userenrolment) == true || $userenrolment->enrolid != $enrolid) {
+        // Should not happen (enrolment manage button is supposed to be hidden in those cases).
+        echo json_encode([
+            'html'    => null,
+            'error'   => new moodle_exception('User enrolment method is no longer available to modifications')->getMessage(),
+        ]);
+        exit;
+    }
+    $isenroled = true;
+    $statusid = $userenrolment->status;
+    $roleid = $userenrolment->roleid;
+    $formtitle = get_string("attendance_edit_enrolment", "local_apsolu");
+} else { // The user is not yed enroled.
+    $isenroled = false;
+    $statusid = $roleid = 0;
+    $formtitle = get_string("attendance_enrol_now", "local_apsolu");
+}
+
 $data = (object) ['userid' => $userid, 'courseid' => $courseid,
-    'enrolid' => $enrolid, 'statusid' => $statusid, 'roleid' => $roleid];
+    'enrolid' => $enrolid, 'statusid' => $statusid, 'roleid' => $roleid, 'ueid' => $ueid];
+
 $statuses = [];
 foreach (enrol_select_plugin::$states as $stateid => $state) {
     $statuses[$stateid] = get_enrol_list_fieldvalue($stateid, 'listname', false, false);
@@ -67,56 +95,53 @@ $mform = new edit_enrolment_form($url, $params);
 
 // Handle data form.
 if ($data = $mform->get_data()) {
+    $transaction = $DB->start_delegated_transaction();
+
     try {
-        $transaction = $DB->start_delegated_transaction();
+        if ($userenrolment && $userenrolment->status == $data->statusid && $userenrolment->roleid == $data->roleid) {
+            // Aucune modifications.
+            $json->success = false;
+            $json->notification = get_string('no_modifications_detected', 'local_apsolu');
+        } else {
+            $instance = $DB->get_record('enrol', ['id' => $enrolid, 'enrol' => 'select'], '*', MUST_EXIST);
 
-        $instance = $DB->get_record('enrol', ['id' => $enrolid, 'enrol' => 'select'], '*', MUST_EXIST);
+            $enrolselectplugin = new enrol_select_plugin();
+            $enrolselectplugin->enrol_user(
+                $instance,
+                $student->id,
+                $data->roleid,
+                $timestart = 0,
+                $timeend = 0,
+                $status = $data->statusid,
+                $recovergrades = null
+            );
 
-        $enrolselectplugin = new enrol_select_plugin();
-        $enrolselectplugin->enrol_user(
-            $instance,
-            $student->id,
-            $data->roleid,
-            $timestart = 0,
-            $timeend = 0,
-            $status = $data->statusid,
-            $recovergrades = null
-        );
+            $json->status = $statuses[$data->statusid];
+            $json->statusid = $data->statusid;
+            $json->role = $roles[$data->roleid];
+            $json->roleid = $data->roleid;
+            $json->userid = $student->id;
 
-        $json->status = $statuses[$data->statusid];
-        $json->statusid = $data->statusid;
-        $json->role = $roles[$data->roleid];
-        $json->roleid = $data->roleid;
-        $json->userid = $student->id;
+            $json->notification = get_string('changessaved');
 
-        $notification = get_string('changessaved');
+            $transaction->allow_commit();
 
-        $transaction->allow_commit();
+            $json->success = true;
+        }
     } catch (Exception $exception) {
-        $transaction->rollback($exception);
+        try {
+            $transaction->rollback($exception);
+        } catch (Throwable $rethrown) {
+            // Attendu : rollback() relance l'exception après avoir annulé la transaction.
+            // On l'absorbe ici pour pouvoir répondre proprement en JSON.
+            $json->success = false;
+        }
 
-        $notification = get_string('error', 'error');
+        $json->notification = get_string('error', 'error');
     }
 }
 
-$picture = new user_picture($student);
-$picture->size = 50;
-
-$json->form = '<div id="apsolu-attendance-ajax-edit-enrolment">';
-$json->form .= '<div class="popup-header">' . get_string("attendance_edit_enrolment", "local_apsolu") . '</div>';
-
-$json->form .= '<p>' . $OUTPUT->render($picture) . ' ' . $student->firstname . ' ' . $student->lastname . '</p>';
-
-if (isset($notification) === true) {
-    if ($notification === get_string('changessaved')) {
-        $json->form .= '<p class="alert alert-success">' . get_string('changessaved') . '</p>';
-    } else {
-        $json->form .= '<p class="alert alert-danger">' . get_string('error', 'error') . '</p>';
-    }
-}
-
-$json->form .= $mform->render();
-
-$json->form .= '</div>';
+$json->form = $mform->render();
 
 echo json_encode($json);
+exit;

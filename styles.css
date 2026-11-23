@@ -749,8 +749,19 @@ select.tablesorter-filter {
         margin: 15px;
     }
 
-    & form {
-        margin: 10px 10px 25px 25px;
+    & form,
+    p.alert {
+        margin: 10px 25px 25px 25px;
     }
 
+    & .btn-close {
+        margin-right: 1rem;
+        margin-left: auto;
+        color: #fff;
+    }
+
+}
+
+.apsolu-attendance-edit-enrolments {
+    min-width: 175px; /* les deux boutons doivent avoir la même largeur */
 }

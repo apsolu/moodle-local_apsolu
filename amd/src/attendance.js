@@ -4,14 +4,15 @@ define([
   "enrol_select/jquery.popupoverlay",
   "core/modal_save_cancel",
   'core/str',
+  'core/templates',
   "core/modal_events"
-], function($, Notification, PopupOverlay, ModalSaveCancel, Str, ModalEvents) {
+], function($, Notification, PopupOverlay, ModalSaveCancel, Str, Templates, ModalEvents) {
     return {
-        initialise: function(statuses) {
+        _initialise: function (statuses) {
             // Un cycle de statuts par bouton : le 1er statut de chaque cycle est celui affiché quand rien n'est sélectionné.
             const cycles = {
-                presence: statuses.filter((s) =>  s.absence != 1),
-                absence: statuses.filter((s) =>  s.absence == 1)
+                presence: statuses.filter((s) => s.absence != 1),
+                absence: statuses.filter((s) => s.absence == 1)
             };
 
             // Cellules contenant les deux boutons de présence (par défaut "Présent" et "Absent") de chaque étudiant.
@@ -52,15 +53,15 @@ define([
             function renderPresenceCell(cell) {
                 const currentId = getStatusInput(cell).value; // Statut actuellement sélectionné pour l'étudiant.
 
-                cell.querySelectorAll('button.btn-presence-input').forEach(function(button) {
+                cell.querySelectorAll('button.btn-presence-input').forEach(function (button) {
                     const category = button.dataset.category; // Bouton Absent ou Présent ?
-                    if(!cycles[category] || cycles[category].length == 0) {
+                    if (!cycles[category] || cycles[category].length == 0) {
                         button.hidden = true; // Aucune valeur trouvée (pas de statuts pour cette catégorie).
                         return;
                     }
 
                     const cycle = cycles[category];
-                    const selected = cycle.find((x)  => x.id === currentId); // Statut du bouton si celui-ci est actif.
+                    const selected = cycle.find((x) => x.id === currentId); // Statut du bouton si celui-ci est actif.
 
                     // Si bouton inactif : on affiche le premier statut du cycle.
                     const shown = selected || cycle[0];
@@ -83,10 +84,10 @@ define([
                     button.dataset.selected = selected !== undefined;
 
                     // Infobulle : statut obtenu au prochain clic (rien à afficher quand le clic désélectionne).
-                    const next = selected ? cycle.find((s) => s.id ===  nextStatusId(category, currentId)) : undefined;
+                    const next = selected ? cycle.find((s) => s.id === nextStatusId(category, currentId)) : undefined;
                     if (next) {
                         button.title = '→ ' + next.label;
-                    } else if(selected) {
+                    } else if (selected) {
                         button.title = '→ ' + cancelLabel;
                     } else {
                         button.removeAttribute('title');
@@ -117,7 +118,7 @@ define([
                     '</button>' +
                     '<div class="apsolu-dropdown-menu dropdown-menu dropdown-menu-end"' +
                     ' aria-labelledby="apsolu-dropdown-status-selector">';
-                statuses.forEach(function(status) {
+                statuses.forEach(function (status) {
                     dropdown += '<button class="apsolu-status-selector dropdown-item" data-value="' + status.id + '">' +
                         'Cocher "' + $('<div>').text(status.label).html() + '"' +
                         '</button>';
@@ -138,13 +139,13 @@ define([
                 table.parentNode.insertBefore(quickform, table);
 
                 // Ajoute les évènements sur les boutons dropdown pour gérer les actions.
-                document.querySelectorAll('.apsolu-status-selector').forEach(function(btn) {
-                    btn.addEventListener('click', function(evnt) {
+                document.querySelectorAll('.apsolu-status-selector').forEach(function (btn) {
+                    btn.addEventListener('click', function (evnt) {
                         evnt.preventDefault(); // Prevent default click event.
 
                         const value = btn.getAttribute('data-value');
 
-                        presenceCells.forEach(function(cell) {
+                        presenceCells.forEach(function (cell) {
                             const isset = getStatusInput(cell).value !== '0';
 
                             if (value === '0') {
@@ -167,18 +168,18 @@ define([
 
             // On charge une seule fois la chaîne de caractères "Annuler".
             let cancelLabel = '';
-            Str.get_string('cancel', 'core').then(function(label) {
+            Str.get_string('cancel', 'core').then(function (label) {
                 cancelLabel = label;
 
-                 // Initialise l'affichage des boutons d'après le statut enregistré, puis gère le changement de statut au clic.
-                presenceCells.forEach(function(cell) {
+                // Initialise l'affichage des boutons d'après le statut enregistré, puis gère le changement de statut au clic.
+                presenceCells.forEach(function (cell) {
                     setPresenceStatus(cell, getStatusInput(cell).value || '0');
                 });
 
                 return label;
             }).catch(Notification.exception);
 
-            document.getElementById('apsolu-attendance-table').addEventListener('click', function(event) {
+            document.getElementById('apsolu-attendance-table').addEventListener('click', function (event) {
                 const button = event.target.closest('td.apsolu-attendance-status-form button.btn-presence-input');
                 if (button === null) {
                     return;
@@ -191,44 +192,124 @@ define([
                 dirtyPresenceForm = hasUnsavedChanges();
             });
 
-            // Ajoute un évènement sur le bouton "modifier l'inscription".
-            $('.apsolu-attendance-edit-enrolments').click(function(event) {
-                event.preventDefault();
+            /**
+             * Applique un statut de présence à un étudiant.
+             *
+             * @param {Object} data paramètres de la requête AJAX.
+             */
+            function enrolmentPopup(data) {
 
-                var popup = $('#apsolu-attendance-popup');
-                if (popup.length == 0) {
-                    $('#page-footer').append('<div id="apsolu-attendance-popup"></div>');
-                    popup = $('#apsolu-attendance-popup');
+                getPopup(data.userid, Number(data.ueid)).then(function(popup) {
+
+                    // Build form.
+                    $.ajax({
+                        url: M.cfg.wwwroot + "/local/apsolu/attendance/ajax/edit_enrolment.php",
+                        type: 'POST',
+                        data: data,
+                        dataType: 'json'
+                    }).done(function (result) {
+                        try {
+                            if (result.error) { // La requête ajax a renvoyé une erreur.
+                                Notification.exception(new Error(result.error));
+                                popup.popup('hide');
+                            } else {
+                                popup.find('.popup-form').html(result.form);
+                                //apsolu_attendance_handle_edit_enrolments_form();
+                            }
+
+                            popup.popup('show');
+
+                        } catch (e) {
+                            Notification.exception(e);
+                            popup.popup('hide');
+                        }
+                    }).fail(function () {
+                        Notification.exception(new Error('Echec de l’appel à la ressource serveur.'));
+                        popup.popup('hide');
+                    });
+                }).catch(Notification.exception);
+
+            }
+
+            /**
+             * Retourne une promesse qui récupère la popup de gestion de l'inscription, avec les infos utilisateurs mises à jour.
+             * Si elle n'existe pas encore on la créé avant de la renvoyer.
+             *
+             * @param {Integer} userid user id
+             * @param {Integer} ueid user enrolment id (null si l'étudiant n'a pas d'inscription active)
+             */
+            function getPopup(userid, ueid) {
+                const existing = $('#apsolu-attendance-popup');
+
+                if (existing.length > 0) {
+                    existing.find('.alert').toggleClass('d-none', true);
+
+                    // Si la popup a changé d'étudiant on met à jour les infos à partir du contenu de la table.
+                    if(existing[0].dataset.userid != userid) {
+                        updatePopupUser(existing[0], userid);
+                    }
+                    // Déjà dans le DOM : on renvoie une promesse déjà résolue.
+                    return Promise.resolve(existing);
                 }
+
+                // La première fois : création de la popup (pour l'instant c'est un conteneur vide).
+                var data = new Object();
+                data.editenrolment = Number(ueid) != 0;
+                data.userid = userid;
+                return Templates.render('local_apsolu/attendance_enrolment_popup', data)
+                    .then(function(html, js) {
+                        Templates.appendNodeContents('#page-footer', html, js);
+                        const popup = $('#apsolu-attendance-popup');
+                        updatePopupUser(popup[0], userid);
+                        return popup;
+                    });
+            }
+
+            /**
+             * Mise à jour des informations propres à l'étudiant dans la popup de gestion de l'inscription, à partir
+             * du contenu de la table (on copie la photo et le nom + prénom).
+             *
+             * @param {HTMLElement} popupNode popup
+             * @param {Integer} userid user id
+             */
+            function updatePopupUser(popupNode, userid) {
+                const tr = document.querySelector('.apsolu-attendance-row[data-userid="' + userid + '"]');
+                const picture = tr.querySelector('td.profilelink a');
+                const username = tr.querySelector('td.username');
+
+                var userprofile = popupNode.querySelector('.popup-userprofile');
+                userprofile.querySelector('.userpicture').replaceChildren(picture.cloneNode(true));
+                userprofile.querySelector('.username').textContent = username.textContent.trim();
+                popupNode.dataset.userid = userid;
+            }
+
+            /**
+             * Mise à jour des informations dans la ligne correspondant à l'étudiant dont l'inscription a été modifiée.
+             *
+             * @param {Object} data new enrolment values
+             */
+            function updateUserRow(data) {
+                Str.get_string('attendance_edit_enrolment', 'local_apsolu')
+                    .then(function(buttonlabel) {
+                        const tr = document.querySelector('.apsolu-attendance-row[data-userid="' + data.userid + '"]');
+                        $(tr).find('.apsolu-attendance-edit-enrolments').data('ueid', data.ueid).html(buttonlabel);
+                }).catch(Notification.exception);
+            }
+
+            // Ajoute un évènement sur le bouton "modifier l'inscription".
+            $('.apsolu-attendance-edit-enrolments').click(function (event) {
+                event.preventDefault();
 
                 var data = new Object();
                 data.userid = $(this).data('userid');
                 data.courseid = $(this).data('courseid');
-                data.enrolid = $(this).data('enrolid');
-                data.statusid = $(this).data('statusid');
-                data.roleid = $(this).data('roleid');
+                data.enrolid = $(this).data('enrolid'); // Id de la méthode d'enrolment actuellement disponible si elle existe.
+                data.ueid = $(this).data('ueid');
 
-                // Build form.
-                $.ajax({
-                    url: M.cfg.wwwroot + "/local/apsolu/attendance/ajax/edit_enrolment.php",
-                    type: 'POST',
-                    data: data,
-                    dataType: 'json'
-                })
-                .done(function(result) {
-                    try {
-                        $('#apsolu-attendance-popup').html(result.form);
-                        apsolu_attendance_handle_edit_enrolments_form();
-                    } catch (e) {
-                        console.log(e); // eslint-disable-line no-console
-                        // $('#apsolu-enrol-form').html(result);
-                    }
-                });
-
-                popup.popup('show');
+                enrolmentPopup(data);
             });
 
-            $('.btn-apsolu-attendance-comment').click(function(event) {
+            $('.btn-apsolu-attendance-comment').click(function (event) {
                 event.preventDefault();
                 $(this).siblings('textarea').show();
                 $(this).siblings('.apsolu-attendance-comment').hide();
@@ -240,54 +321,78 @@ define([
 
             $('.btn-apsolu-attendance-comment').siblings('textarea').hide();
 
-            function apsolu_attendance_handle_edit_enrolments_form() { // eslint-disable-line
-                // Submit data.
-                $('#apsolu-attendance-ajax-edit-enrolment form').submit(function(event) {
-                    event.preventDefault();
+            /**
+             * Gère la soumission du formulaire de la popup de gestion des inscriptions.
+             */
+            function apsolu_attendance_handle_edit_enrolments_form() {
 
-                    // Supprime le précédent popup afin de donner un indice visuel en cas de renvoi du formulaire.
-                    var popup = document.querySelector("#apsolu-attendance-popup .alert");
-                    if (popup !== null) {
-                        popup.remove();
-                    }
+                var popup = $('#apsolu-attendance-popup');
 
-                    $.ajax({
-                        url: M.cfg.wwwroot + "/local/apsolu/attendance/ajax/edit_enrolment.php",
-                        type: 'POST',
-                        data: $('#apsolu-attendance-ajax-edit-enrolment form').serialize(),
-                        dataType: 'json'
-                    })
-                    .done(function(result) {
-                        $('#apsolu-attendance-popup').html(result.form);
+                $.ajax({
+                    url: M.cfg.wwwroot + "/local/apsolu/attendance/ajax/edit_enrolment.php",
+                    type: 'POST',
+                    data: $('#apsolu-attendance-ajax-edit-enrolment form').serialize(),
+                    dataType: 'json'
+                })
+                    .done(function (result) {
 
-                        // Mets à jour la colonne "Liste d'inscription".
-                        var status = $('.apsolu-attendance-status[data-userid=' + result.userid + ']');
-                        if (status.length == 1) {
-                            status.html(result.status);
-                            $('.apsolu-attendance-edit-enrolments[data-userid=' +
-                                result.userid + ']').data('statusid', result.statusid);
+                        try {
+                            if (result.error) { // La requête ajax a renvoyé une erreur.
+                                Notification.exception(new Error(result.error));
+                                popup.popup('hide');
+                            } else {
+                                popup.find('.popup-form').html(result.form);
+                                popup.find('.alert').html(result.notification);
+                                popup.find('.alert').toggleClass('d-none', false)
+                                    .toggleClass('alert-success', result.success).toggleClass('alert-danger', !result.success);
+                                // Le formulaire est masqué en css si le formulaire a bien été soumis.
+                                popup.find('.popup-form form').toggleClass('d-none', result.success);
+
+                                var updateValues = new Object();
+                                updateValues.userid = result.userid;
+                                updateValues.innerEnrolmentType = result.innerEnrolmentType;
+                                updateValues.innerEnrolmentList = result.innerEnrolmentList;
+                                updateValues.innerUserAuthorizedStr = result.innerUserAuthorizedStr;
+
+                                updateUserRow(updateValues);
+                            }
+
+                        } catch (e) {
+                            Notification.exception(e);
+                            popup.popup('hide');
                         }
-
-                        // Mets à jour la colonne "Type d'inscription".
-                        var role = $('.apsolu-attendance-role[data-userid=' + result.userid + ']');
-                        if (role.length == 1) {
-                            role.html(result.role);
-                            $('.apsolu-attendance-edit-enrolments[data-userid=' +
-                                result.userid + ']').data('roleid', result.roleid);
-                        }
-
-                        apsolu_attendance_handle_edit_enrolments_form();
+                    }).fail(function () {
+                        Notification.exception(new Error('Echec de l’appel à la ressource serveur.'));
+                        popup.popup('hide');
                     });
-                });
 
-                // Close form.
-                $('#apsolu-attendance-ajax-edit-enrolment form .cancel').click(function(event) {
-                    event.preventDefault();
-
-                    var popup = $('#apsolu-attendance-popup');
-                    popup.popup('hide');
-                });
             }
+
+            document.getElementById('page-local-apsolu-attendance-index').addEventListener('click', function (event) {
+                // Délégation d'événement : est-ce qu'on a cliqué sur un bouton 'Fermer' de la modale de gestion des inscriptions ?
+                if (null === event.target.closest(
+                    '#apsolu-attendance-ajax-edit-enrolment form .cancel, #apsolu-attendance-ajax-edit-enrolment .btn-close'
+                )) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                var popup = $('#apsolu-attendance-popup');
+                popup.popup('hide');
+            });
+
+            document.getElementById('page-local-apsolu-attendance-index').addEventListener('submit', function (event) {
+                const form = event.target.closest('#apsolu-attendance-ajax-edit-enrolment form');
+                if (form === null) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                apsolu_attendance_handle_edit_enrolments_form();
+
+            });
 
             /* Etat et soumission des deux formulaires (session et options d'affichage / tableau des présences).
              * Rétablit l'affichage d'un message d'alerte pour les modifications non enregistrées.
@@ -298,15 +403,16 @@ define([
             var form1 = $(main).find('form').eq(0); // Formulaire avec la liste des sessions et les options d'affichage du tableau.
             var form2 = $(main).find('form').eq(1); // Formulaire qui correspond au tableau des présences.
 
+
             // Flag pour désactiver l'affichage du message d'alerte (modifications non enregistrées).
             var ignoreDirtyForm = false;
 
-           /**
-            * Gestion de l'événement onbeforeunload lors d'un clic sur un submit ou un lien
-            * on veut seulement l'alerte du navigateur quand le formulaire de présences est modifié (pas les inputs du form 1).
-            * @param {*} e
-            * @returns boolean false
-            */
+            /**
+             * Gestion de l'événement onbeforeunload lors d'un clic sur un submit ou un lien
+             * on veut seulement l'alerte du navigateur quand le formulaire de présences est modifié (pas les inputs du form 1).
+             * @param {*} e
+             * @returns boolean false
+             */
             function presenceFormAlert(e) {
                 if (dirtyPresenceForm === true && ignoreDirtyForm !== true) {
                     e.preventDefault(); // Déclenche l'affichage de la boite de dialogue native du navigateur
@@ -325,7 +431,7 @@ define([
                 $(form1).submit();
             }
 
-            $(form2).find('textarea, input').on('change', function() {
+            $(form2).find('textarea, input').on('change', function () {
                 // On vérifie à nouveau, car les inputs peuvent avoir été re positionnés sur leurs valeurs de départ.
                 dirtyPresenceForm = hasUnsavedChanges();
             });
@@ -334,18 +440,18 @@ define([
             dirtyPresenceForm = hasUnsavedChanges();
 
             // On ne veut pas d'alerte lors du clic sur le bouton Enregistrer
-            $(form2).find('input[type="submit"]').on('click', () => {ignoreDirtyForm = true;});
+            $(form2).find('input[type="submit"]').on('click', () => { ignoreDirtyForm = true; });
 
             // Les valeurs initiales du formulaire 1 sont stockées au chargement de la page.
             var valeursInitiales = new Map();
-            $(form1).find('select, input[type="checkbox"]').each(function() {
+            $(form1).find('select, input[type="checkbox"]').each(function () {
                 var el = this;
                 valeursInitiales.set(el, el.type === 'checkbox' ? el.checked : el.value);
             });
 
             /** Restaurer les valeurs du formulaire 1 en cas d'annulation. */
             function restaurerValeurs() {
-                valeursInitiales.forEach(function(valeur, el) {
+                valeursInitiales.forEach(function (valeur, el) {
                     if (el.type === 'checkbox') {
                         el.checked = valeur;
                     } else {
@@ -358,7 +464,7 @@ define([
             function hasUnsavedChanges() {
                 // Vérifier l'état des champs "Commentaire"
                 const presence_comments = $(form2).find('textarea').toArray();
-                if(presence_comments.some(function(el) {
+                if (presence_comments.some(function (el) {
                     return el.value !== el.defaultValue;
                 })) {
                     return true;
@@ -367,10 +473,10 @@ define([
                 // Vérifier le statut de présence de chaque étudiant (champ caché mis à jour par les boutons "Présence")
                 const presence_cells = $(form2).find('td.apsolu-attendance-status-form');
                 var hasUnsavedChanges = false;
-                $(presence_cells).each(function() {
+                $(presence_cells).each(function () {
                     const defaultValue = $(this).find('input[name="presence_default_value"]').val();
                     let val = $(this).find('input[name^="presences["]').val() || "0";
-                    if(defaultValue != val) {
+                    if (defaultValue != val) {
                         hasUnsavedChanges = true;
                         return false;
                     }
@@ -380,7 +486,7 @@ define([
             }
 
             // Au changement de valeur sur l'un des inputs du formulaire 1, on affiche une modal de confirmation.
-            $(form1).find('select, input[type="checkbox"]').each(function() {
+            $(form1).find('select, input[type="checkbox"]').each(function () {
                 $(this).on('change', function () {
                     if (dirtyPresenceForm == false) { // Pas de modifications en attente dans le formulaire 2.
                         sessionFormSubmission(); // On désactive l'alerte et on soumet le formulaire.
@@ -391,18 +497,18 @@ define([
                         title: Str.get_string('data_unsaved', 'local_apsolu'),
                         body: Str.get_string('data_unsaved_confirm_or_cancel', 'local_apsolu'),
                         removeOnClose: true
-                    }).then(function(modal) {
+                    }).then(function (modal) {
                         modal.setSaveButtonText('Continuer');
                         // Confirmation de l'envoi du formulaire.
-                        modal.getRoot().on(ModalEvents.save, function() {
+                        modal.getRoot().on(ModalEvents.save, function () {
                             sessionFormSubmission();
                         });
                         // Annulation de l'envoi du formulaire, on restaure les valeurs initiales
-                        modal.getRoot().on(ModalEvents.cancel, function() {
+                        modal.getRoot().on(ModalEvents.cancel, function () {
                             restaurerValeurs();
                         });
                         // Traiter le clic sur la croix comme un cancel.
-                        modal.getRoot().on(ModalEvents.hidden, function() {
+                        modal.getRoot().on(ModalEvents.hidden, function () {
                             restaurerValeurs();
                         });
                         modal.show();
@@ -411,6 +517,12 @@ define([
                 });
             });
 
+        },
+        get initialise() {
+            return this._initialise;
+        },
+        set initialise(value) {
+            this._initialise = value;
         },
         setupcourse: function() {
             // Affiche les raccourcis de gestion de cours en haut de la page d'accueil du cours.

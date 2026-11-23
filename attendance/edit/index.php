@@ -72,6 +72,22 @@ if ($sessionid === 0) {
 
 $session = $DB->get_record('apsolu_attendance_sessions', ['id' => $sessionid, 'courseid' => $courseid], '*', MUST_EXIST);
 
+$enrolinstances = $DB->get_records('enrol', $conditions = ['courseid' => $courseid, 'enrol' => 'select'], $sort = 'sortorder');
+
+// On vérifie si les inscriptions peuvent être modifiées sur cette session : on ne doit pas pouvoir modifier des inscriptions
+// si la session consultée correspond à un semestre déjà terminé, ou à un semestre qui n'a pas encore débuté.
+// On recherche donc s'il y a une méthode d'inscription active dont les dates de début et de fin incluent la session consultée.
+foreach ($enrolinstances as $instance) {
+    if (
+        time() > $instance->enrolstartdate && // Les inscriptions ont débuté ?
+        $session->sessiontime >= $instance->customint7 && // La session se situe après le début du cours ?
+        (empty($instance->customint8) === true || // Le cours n'est pas terminé et la date de fin se trouve après la session, ou n'a pas de date de fin ?
+            (time() < $instance->customint8 && $session->sessiontime <= $instance->customint8))
+    ) {
+        $activeenrolid = $instance->id;
+    }
+}
+
 $customfields = customfields::getCustomFields();
 
 $getinvalidenrolments = $invalid_enrolments !== 0;
@@ -295,6 +311,10 @@ foreach ($students as $student) {
         $processed_student->unauthorizedenrolments = implode(" ", $unauthorizedenrolments);
     }
 
+    // Critère pour savoir si l'étudiant possède une inscription active (méthode d'enrolment + dates de début et de fin
+    // d'enrolment de l'utilisateur) par rapport à la date de la session.
+    $processed_student->isenroled = $student->isguest == false && $student->enrolment->isactive == true;
+
     $processed_students[] = $processed_student;
 }
 
@@ -302,7 +322,9 @@ foreach ($students as $student) {
 $data = new stdClass();
 $data->wwwroot = $CFG->wwwroot;
 $data->courseid = $courseid;
-$data->sessionid = $sessionid;
+$data->enrolid = $activeenrolid ?? '0';
+$data->isactive = $data->enrolid != '0';
+$data->session = $session;
 $data->notification = $notification;
 $data->invalid_enrolments = $invalid_enrolments;
 $data->inactive_enrolments = $inactive_enrolments;

@@ -13,8 +13,9 @@
     Context variables required for this template:
     * wwwroot
     * courseid
-    * sessionid
+    * enrolid
     * session
+        * id
         * name
     * notification
     * invalid_enrolments
@@ -23,7 +24,6 @@
     * calendar
     * students
         * id
-        * enrolid
         * status
         * roleid
         * enrol
@@ -48,8 +48,9 @@
     {
         "wwwroot": "https://apsolu.fr",
         "courseid": 25,
-        "sessionid": 1502,
+        "enrolid": 12,
         "session": {
+            "id": 1502,
             "name": "Lundi 13 novembre 2026"
         },
         "notification": 1,
@@ -111,7 +112,7 @@
 {{#notification}}<div class="alert alert-success">{{#str}}changessaved{{/str}}</div>{{/notification}}
 
 
-<form action="{{wwwroot}}/local/apsolu/attendance/index.php?page=edit&courseid={{courseid}}&sessionid={{sessionid}}" method="post">
+<form action="{{wwwroot}}/local/apsolu/attendance/index.php?page=edit&courseid={{courseid}}&sessionid={{session.id}}" method="post">
     <div class="apsolu-mask-wrapper table-responsive" data-mask-name="attendance_edit">
         <table class="table table-striped table-sortable" id="apsolu-attendance-table">
             <caption>{{#str}}attendance_table_caption, local_apsolu, {{student_count}}{{/str}}</caption>
@@ -127,18 +128,18 @@
                     <th data-mask-name="enrolment_type">{{#str}}attendance_enrolment_type, local_apsolu{{/str}}</th>
                     {{#invalid_enrolments}}<th class="text-center" data-mask-name="enrolment_list">{{#str}}enrolment_status, enrol_select{{/str}}</th>{{/invalid_enrolments}}
                     <th data-mask-name="complement">{{#str}}attendance_complement, local_apsolu{{/str}}</th>
-                    <th data-mask-name="enrolments_management">{{#str}}attendance_enrolments_management, local_apsolu{{/str}}</th>
+                    {{#isactive}}<th data-mask-name="enrolments_management">{{#str}}attendance_enrolments_management, local_apsolu{{/str}}</th>{{/isactive}}
                 </tr>
             </thead>
             <tbody class="align-children-middle">
                 {{#students}}
-                <tr>
+                <tr class="apsolu-attendance-row" data-userid="{{id}}">
                     {{#inactive_enrolments}}
                         {{#isguest}}<td class="text-center text-muted">{{#str}}guest, local_apsolu{{/str}}</td>{{/isguest}}
                         {{#active_enrolment}}<td class="text-center">{{#str}}active{{/str}}</td>{{/active_enrolment}}
                         {{^isguest}}{{^active_enrolment}}<td class="text-center table-warning">{{#str}}inactive{{/str}}</td>{{/active_enrolment}}{{/isguest}}
                     {{/inactive_enrolments}}
-                    <td>
+                    <td class="profilelink">
                     {{#profilelink}}
                         <a class="d-inline-block aabtn" href="{{{profilelink}}}">
                         {{{picture}}}
@@ -172,7 +173,7 @@
                         </div>
                         {{/email}}
                     </td>
-                    <td>
+                    <td class="username">
                         {{lastname}} {{firstname}}
                     </td>
                     <td class="apsolu-attendance-status-form">
@@ -199,8 +200,8 @@
                     {{#invalid_enrolments}}
                         <td class="text-center capitalize">
                         {{#enrolment_list}}
-                        <i class='icon {{enrolment_icon}}'></i>
-                        {{enrolment_list}}
+                            <i class='icon {{enrolment_icon}}'></i>
+                            {{enrolment_list}}
                         {{/enrolment_list}}
                         </td>
                     {{/invalid_enrolments}}
@@ -215,9 +216,12 @@
                         {{/unauthorizedenrolments}}
                         </div>
                     </td>
-                    <td class="text-center">
-                        {{#enrolid}}<a class="btn btn-sm btn-info apsolu-attendance-edit-enrolments" data-userid="{{id}}" data-courseid="{{courseid}}" data-enrolid="{{enrolid}}" data-statusid="{{status}}" data-roleid="{{roleid}}" href="{{wwwroot}}/enrol/{{enrol}}/manage.php?enrolid={{enrolid}}">{{#str}}attendance_edit_enrolment, local_apsolu{{/str}}</a>{{/enrolid}}
-                    </td>
+                    {{#isactive}}
+                        <td class="text-center">
+                            {{#isenroled}}<a class="btn btn-sm btn-info apsolu-attendance-edit-enrolments" data-userid="{{id}}" data-courseid="{{courseid}}" data-enrolid="{{enrolid}}" data-ueid="{{ueid}}" >{{#str}}attendance_edit_enrolment, local_apsolu{{/str}}</a>{{/isenroled}}
+                            {{^isenroled}}<a class="btn btn-sm btn-info apsolu-attendance-edit-enrolments" data-userid="{{id}}" data-courseid="{{courseid}}" data-enrolid="{{enrolid}}">{{#str}}attendance_enrol_now, local_apsolu{{/str}}</a>{{/isenroled}}
+                        </td>
+                    {{/isactive}}
                 </tr>
                 {{/students}}
             </tbody>
