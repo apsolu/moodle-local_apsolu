@@ -168,7 +168,8 @@ class local_apsolu_payment_payments_edit_form extends moodleform {
                     $errors['method'] = get_string('invalid_payment_method', 'local_apsolu', $status);
                 }
             }
-        } else { // Si le statut est PAID ou DUE.
+        } else {
+            // Si le statut est PAID ou DUE.
             // Le montant doit être supérieur à 0.
             if ((float) $data['amount'] <= 0) {
                 $errors['amount'] = get_string('invalid_paid_amount', 'local_apsolu', get_string('paymentgift', 'local_apsolu'));

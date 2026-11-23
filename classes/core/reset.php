@@ -151,7 +151,8 @@ class reset extends record {
 
         foreach ($settings as $setting) {
             $dbsetting = self::get_config($setting);
-            if ($dbsetting !== false) { // Si la conf n'est pas trouvée la valeur est false.
+            if ($dbsetting !== false) {
+                // Si la conf n'est pas trouvée la valeur est false.
                 $this->{$setting} = is_bool($this->{$setting}) ? (bool) $dbsetting : (int) $dbsetting;
             } else {
                 $iscomplete = false;
@@ -194,7 +195,8 @@ class reset extends record {
 
         foreach (self::get_settings_list() as $setting) {
             // Modifie la configuration (ou créé la variable) si besoin.
-            if ($this->update_setting($setting)) { // False si la variable était déjà présente et identique.
+            if ($this->update_setting($setting)) {
+                // False si la variable était déjà présente et identique.
                 if ($setting == 'nextactive') {
                     // Le statut (actif ou non) a été modifié.
                     $activechanged = true;
@@ -215,7 +217,8 @@ class reset extends record {
 
         // Enregistre un évènement (ou 2 si enabled/disabled + updated) dans les logs.
         // Cet événement est surveillé par un observer qui va gérer la création / suppression des tâches adhoc associées.
-        if ($activechanged) { // Evénement : reset disabled ou enabled.
+        if ($activechanged) {
+            // Evénement : reset disabled ou enabled.
             $other = null;
             if ($this->nextactive == true) {
                 // On créé la tâche.

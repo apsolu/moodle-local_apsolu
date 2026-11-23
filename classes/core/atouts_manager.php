@@ -375,7 +375,8 @@ class atouts_manager {
                 $DB->update_record('apsolu_atouts_payments', $atoutpayment);
                 return true;
             }
-        } catch (\Exception $e) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+        // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+        } catch (\Exception $e) {
             // Empty CATCH statement must have a comment to explain why the exception is not handled.
         }
 
