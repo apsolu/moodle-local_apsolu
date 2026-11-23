@@ -282,7 +282,7 @@ foreach ($students as $student) {
         $processed_student->enrolment_type = '-';
         $processed_student->enrolment_list = get_string('no_enrolment', 'local_apsolu');
     } else {
-        $processed_student->enrolid = $student->enrolment->enrolid;
+        $processed_student->ueid = $student->enrolment->ueid;
         $processed_student->roleid = $student->enrolment->roleid;
         $processed_student->statusid = $student->enrolment->status;
 
