@@ -79,7 +79,8 @@ if (isset($userid)) {
                 // Logiquement, ça ne devrait pas arriver...
                 $payment->timepaid = null;
             }
-        } else { // Paiement sans date de paiement (statut DUE ou FREE).
+        } else {
+            // Paiement sans date de paiement (statut DUE ou FREE).
             $data->count_due_transactions++;
             if ($showalltransactions === 0) {
                 // On n'affiche pas ce paiement si l'option afficher toutes les transactions n'est pas choisie.

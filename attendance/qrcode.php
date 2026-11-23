@@ -97,7 +97,8 @@ if (!empty($sessionid)) {
         if (!empty($keycode)) {
             unset($id, $sessionid, $courseid);
             $codeidentifier = ['keycode' => $keycode];
-        } else if (!empty($id)) { // Endpoint pour le cas où aucun paramètre fourni dans le GET (id = 0).
+        } else if (!empty($id)) {
+            // Endpoint pour le cas où aucun paramètre fourni dans le GET (id = 0).
             unset($keycode, $sessionid, $courseid);
             $codeidentifier = ['id' => $id];
         }

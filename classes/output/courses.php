@@ -154,7 +154,8 @@ class courses {
                     $records[] = $cachecourse;
                 }
                 return $records;
-            } catch (Exception $exception) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+            // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+            } catch (Exception $exception) {
                 // Les données en cache sont incomplètes.
             }
         }

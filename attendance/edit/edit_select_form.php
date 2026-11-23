@@ -111,7 +111,8 @@ class edit_select_form extends moodleform {
                 if ($qrcodeid === 0) {
                     $label = get_string('show_a_new_qr_code', 'local_apsolu');
                     $url = new moodle_url('/local/apsolu/attendance/qrcode.php', ['sessionid' => $data->sessionid]);
-                } else { // Afficher le QR code existant s'il existe déjà.
+                } else {
+                    // Afficher le QR code existant s'il existe déjà.
                     $label = get_string('show_qr_code', 'local_apsolu');
                     $url = new moodle_url('/local/apsolu/attendance/qrcode.php', ['id' => $qrcodeid]);
 
