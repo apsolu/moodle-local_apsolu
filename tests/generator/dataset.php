@@ -722,7 +722,7 @@ class dataset {
             self::setup_enrolments($course, $period, $teachers);
 
             // Ajoute du contenu dans l'espace-cours pour l'instance de démonstration.
-            if (defined('APSOLU_DEMO') === true && $fullname === 'Basket-ball 5x5 (H) Jeudi 14:30 16:15 Débutant') {
+            if (defined('APSOLU_DEMO') === true && $fullname === 'Basket-ball (5x5 (H)) Jeudi 14h30 16h15 Débutant') {
                 $sections = [];
                 $sections[0] = new stdClass();
                 $sections[0]->name = 'Généralités';
