@@ -1325,6 +1325,9 @@ class dataset {
     private static function setup_federation_course() {
         global $CFG, $DB;
 
+        // Active le paiement Pass Sport.
+        set_config('enable_pass_sport_payment', 1, 'local_apsolu');
+
         // Récupère l'année universitaire en cours.
         $academicyear = self::get_academic_year();
 
