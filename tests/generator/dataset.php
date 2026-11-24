@@ -414,6 +414,35 @@ class dataset {
 
         set_config('functional_contact', 'sports@example.com', 'local_apsolu');
         set_config('technical_contact', 'informatique@example.com', 'local_apsolu');
+
+        // Désactive des modules non pertinents sur le site de démo.
+        if (defined('APSOLU_DEMO') === true) {
+            $class = \core_plugin_manager::resolve_plugininfo_class('mod');
+
+            // Désactive le plugin mod_bigbluebuttonbn.
+            $class::enable_plugin('bigbluebuttonbn', false);
+
+            // Désactive le plugin mod_data.
+            $class::enable_plugin('data', false);
+
+            // Désactive le plugin mod_imscp.
+            $class::enable_plugin('imscp', false);
+
+            // Désactive le plugin mod_lesson.
+            $class::enable_plugin('lesson', false);
+
+            // Désactive le plugin mod_lti.
+            $class::enable_plugin('lti', false);
+
+            // Désactive le plugin mod_scorm.
+            $class::enable_plugin('scorm', false);
+
+            // Désactive le plugin mod_wiki.
+            $class::enable_plugin('wiki', false);
+
+            // Désactive le plugin mod_workshop.
+            $class::enable_plugin('workshop', false);
+        }
     }
 
     /**
