@@ -7,10 +7,11 @@
     * none
 
     Data attributes required for JS:
-    * data-userid, data-courseid, data-enrolid, data-statusid, data-roleid
+    * data-userid, data-courseid, data-enrolid, data-ueid
     * data-category
 
     Context variables required for this template:
+    * courseid
     * enrolid
     * id
     * status
@@ -21,6 +22,7 @@
     * enrolment_type
     * enrolment_list
     * enrolment_icon
+    * profilelink
     * picture
     * email
     * firstname
@@ -35,12 +37,14 @@
 
     Example context (json):
     {  
+        "courseid": 7,
         "enrolid": 12,
         "id": 42,
         "ueid": 178,
         "status": 1,
         "roleid": 15,
         "isguest": 0,
+        "profilelink" : true,
         "active_enrolment": 1,
         "enrolment_type": "Libre",
         "enrolment_list": "Accepté",
@@ -60,11 +64,11 @@
 
 <tr class="apsolu-attendance-row" data-userid="{{id}}">
     {{#inactive_enrolments}}
-        {{#isguest}}<td class="text-center text-muted">{{#str}}guest, local_apsolu{{/str}}</td>{{/isguest}}
-        {{#active_enrolment}}<td class="text-center">{{#str}}active{{/str}}</td>{{/active_enrolment}}
-        {{^isguest}}{{^active_enrolment}}<td class="text-center table-warning">{{#str}}inactive{{/str}}</td>{{/active_enrolment}}{{/isguest}}
+        {{#isguest}}<td class="text-center text-muted enrolmentrelated" data-col="isactive">{{#str}}guest, local_apsolu{{/str}}</td>{{/isguest}}
+        {{#active_enrolment}}<td class="text-center enrolmentrelated" data-col="isactive">{{#str}}active{{/str}}</td>{{/active_enrolment}}
+        {{^isguest}}{{^active_enrolment}}<td class="text-center table-warning enrolmentrelated" data-col="isactive">{{#str}}inactive{{/str}}</td>{{/active_enrolment}}{{/isguest}}
     {{/inactive_enrolments}}
-    <td class="profilelink">
+    <td class="profilelink enrolmentrelated" data-col="profilelink">
     {{#profilelink}}
         <a class="d-inline-block aabtn" href="{{{profilelink}}}">
         {{{picture}}}
@@ -121,16 +125,16 @@
         {{#str}}attendance_course_presences, local_apsolu, {{presence_course}}{{/str}}
         {{#presence_activity}}<br>{{#str}}attendance_activity_presences, local_apsolu, {{presence_activity}}{{/str}}{{/presence_activity}}
     </td>
-    <td class="text-center enrolment-type">{{enrolment_type}}</td>
+    <td class="text-center enrolmentrelated" data-col="enrolmenttype">{{enrolment_type}}</td>
     {{#invalid_enrolments}}
-        <td class="text-center capitalize enrolment-list">
+        <td class="text-center capitalize enrolmentrelated" data-col="enrolmentlist">
         {{#enrolment_list}}
             <i class='icon {{enrolment_icon}}'></i>
             {{enrolment_list}}
         {{/enrolment_list}}
         </td>
     {{/invalid_enrolments}}
-    <td class="informations {{#informations_alert}}table-danger{{/informations_alert}}">
+    <td class="informations {{#informations_alert}}table-danger{{/informations_alert}} enrolmentrelated" data-col="informations">
         <div class='d-flex flex-column'>
             {{#isguest}}<span class='text-nowrap'><i class="fa fa-fw fa-user-plus icon iconsmall me-2" title="{{#str}}guest, local_apsolu{{/str}}" aria-label="{{#str}}guest, local_apsolu{{/str}}" role="img"></i>{{#str}}attendance_ontime_enrolment, local_apsolu{{/str}}</span>{{/isguest}}
             {{#profileinformations}}<span>{{{.}}}</span>{{/profileinformations}}
@@ -144,7 +148,7 @@
         </div>
     </td>
     {{#isactive}}
-        <td class="text-center">
+        <td class="text-center enrolmentrelated" data-col="enrolaction">
             {{#isenroled}}<a class="btn btn-sm btn-info apsolu-attendance-edit-enrolments" data-userid="{{id}}" data-courseid="{{courseid}}" data-enrolid="{{enrolid}}" data-ueid="{{ueid}}" >{{#str}}attendance_edit_enrolment, local_apsolu{{/str}}</a>{{/isenroled}}
             {{^isenroled}}<a class="btn btn-sm btn-info apsolu-attendance-edit-enrolments" data-userid="{{id}}" data-courseid="{{courseid}}" data-enrolid="{{enrolid}}">{{#str}}attendance_enrol_now, local_apsolu{{/str}}</a>{{/isenroled}}
         </td>

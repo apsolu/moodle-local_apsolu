@@ -22,13 +22,16 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use local_apsolu\core\attendancesession;
+use local_apsolu\core\customfields;
+use UniversiteRennes2\Apsolu\Payment;
+use local_apsolu\attendance\presence;
 
 define('AJAX_SCRIPT', true);
 
 require_once(__DIR__ . '/../../../../config.php');
 require_once($CFG->dirroot . '/enrol/select/lib.php');
 require_once($CFG->dirroot . '/local/apsolu/attendance/ajax/edit_enrolment_form.php');
+require_once($CFG->dirroot . '/local/apsolu/classes/apsolu/payment.php');
 
 $userid = required_param('userid', PARAM_INT); // User id.
 $courseid = required_param('courseid', PARAM_INT); // Course id.
@@ -48,7 +51,7 @@ $PAGE->set_context($context);
 
 // The user is already enroled (with active enrolment).
 if (empty($ueid) == false) {
-    $sql = "SELECT ue.enrolid, ue.status, ra.roleid
+    $sql = "SELECT ue.enrolid, ue.status, ra.roleid, ra.contextid
                 FROM {user_enrolments} ue
                 JOIN {role_assignments} ra ON ra.itemid = ue.enrolid AND ra.userid = :userid
                 WHERE ue.id = :ueid";
@@ -58,10 +61,11 @@ if (empty($ueid) == false) {
         // Should not happen (enrolment manage button is supposed to be hidden in those cases).
         echo json_encode([
             'html'    => null,
-            'error'   => new moodle_exception('User enrolment method is no longer available to modifications')->getMessage(),
+            'error'   => new moodle_exception('Incorrect user enrolment : please check your enrol methods end dates')->getMessage(),
         ]);
         exit;
     }
+
     $isenroled = true;
     $statusid = $userenrolment->status;
     $roleid = $userenrolment->roleid;
@@ -72,8 +76,8 @@ if (empty($ueid) == false) {
     $formtitle = get_string("attendance_enrol_now", "local_apsolu");
 }
 
-$data = (object) ['userid' => $userid, 'courseid' => $courseid,
-    'enrolid' => $enrolid, 'statusid' => $statusid, 'roleid' => $roleid, 'ueid' => $ueid];
+$data = (object) ['userid' => $userid, 'courseid' => $courseid, 'enrolid' => $enrolid,
+    'statusid' => $statusid, 'roleid' => $roleid, 'ueid' => $ueid];
 
 $statuses = [];
 foreach (enrol_select_plugin::$states as $stateid => $state) {
@@ -93,16 +97,27 @@ $params = [$data, $statuses, $roles];
 
 $mform = new edit_enrolment_form($url, $params);
 
-// Handle data form.
+// Handle submitted form data.
 if ($data = $mform->get_data()) {
     $transaction = $DB->start_delegated_transaction();
 
     try {
-        if ($userenrolment && $userenrolment->status == $data->statusid && $userenrolment->roleid == $data->roleid) {
-            // Aucune modifications.
-            $json->success = false;
-            $json->notification = get_string('no_modifications_detected', 'local_apsolu');
-        } else {
+        if ($userenrolment) {
+            if ($userenrolment->status == $data->statusid && $userenrolment->roleid == $data->roleid) {
+                // No modifications.
+                $json->success = false;
+                $json->notification = get_string('no_modifications_detected', 'local_apsolu');
+            } else if ($userenrolment->roleid != $data->roleid) {
+                // Trying to change role : will fail if the role assignment context is not the same.
+                $coursecontext = context_course::instance($courseid);
+                if ($userenrolment->contextid != $coursecontext->id) {
+                    $json->success = false;
+                    $json->notification = get_string('impossible_update_due_to_invalid_context', 'local_apsolu');
+                }
+            }
+        }
+
+        if ($json->success !== false) {
             $instance = $DB->get_record('enrol', ['id' => $enrolid, 'enrol' => 'select'], '*', MUST_EXIST);
 
             $enrolselectplugin = new enrol_select_plugin();
@@ -126,6 +141,8 @@ if ($data = $mform->get_data()) {
 
             $transaction->allow_commit();
 
+            $processedstudent = process_user($userid, $enrolid, $courseid);
+            $json->newuserhtml = $OUTPUT->render_from_template('local_apsolu/attendance_user_presence', $processedstudent);
             $json->success = true;
         }
     } catch (Exception $exception) {
@@ -139,9 +156,77 @@ if ($data = $mform->get_data()) {
 
         $json->notification = get_string('error', 'error');
     }
+} else {
+    $json->form = $mform->render();
 }
-
-$json->form = $mform->render();
 
 echo json_encode($json);
 exit;
+
+/**
+ * Génère à nouveau les informations de l'étudiant afin de mettre à jour le template avec les données
+ * impactées par la modification de l'inscription.
+ *
+ * @param integer $userid
+ * @param integer $enrolid
+ * @param integer $courseid
+ * @return stdClass
+ */
+function process_user(int $userid, int $enrolid, int $courseid): stdClass {
+    global $DB, $OUTPUT;
+    // Les données liées à la présence ne sont pas modifiées donc on ne les récupère pas ici.
+    // Les donnnées liées à l'inscription, le lien vers le profil, et la section "informations" doivent être recalculées.
+    $customfields = customfields::getCustomFields();
+    $paymentsimages = Payment::get_statuses_images();
+    $roles = role_fix_names($DB->get_records('role'));
+
+    $sql = "SELECT u.*, uid1.data AS apsolusesame
+            FROM {user} u
+            LEFT JOIN {user_info_data} uid1 ON u.id = uid1.userid AND uid1.fieldid = :apsolusesame
+            WHERE u.id = :uid";
+    $params = ['uid' => $userid, 'apsolusesame' => $customfields['apsolusesame']->id];
+    $student = $DB->get_record_sql($sql, $params);
+    if (empty($student) == true) {
+        throw new moodle_exception('invalid user id');
+    }
+
+    $student->isguest = false;
+    $student->picture = $OUTPUT->user_picture($student, ['size' => 50, 'link' => false]);
+
+    $sql = "SELECT ue.id AS ueid, ue.status, ue.timestart, ue.timeend, ue.enrolid, ue.userid,
+            ra.roleid AS roleid FROM {user_enrolments} ue
+            JOIN {enrol} e ON e.id = ue.enrolid
+            JOIN {role_assignments} ra ON ue.userid = ra.userid AND e.id = ra.itemid
+            JOIN {role} r ON r.id = ra.roleid
+            WHERE ue.userid = :uid AND ue.enrolid = :enrolid";
+    $params = ['uid' => $userid, 'enrolid' => $enrolid];
+    $enrolment = $DB->get_record_sql($sql, $params);
+    if (empty($enrolment) == true || $enrolment->enrolid != $enrolid) {
+        throw new moodle_exception('No enrolment found');
+    }
+    $enrolment->isactive = true;
+    $enrolment->isvalid = $enrolment->status == enrol_select_plugin::ACCEPTED;
+    $diagnosis = enrol_select_plugin::diagnose_enrolment(
+        $enrolment->userid,
+        $enrolment->enrolid,
+        $enrolment->roleid,
+        $enrolment->ueid,
+        $courseid
+    );
+
+    // 1. On vérifie si l'étudiant est dans une cohorte et une population autorisées à s'inscrire à ce cours
+    // avec ce rôle (indépendemment de la validité du rôle).
+    $enrolment->isuserauthorized = $diagnosis["isuserauthorized"];
+    $enrolment->isroleauthorized = $diagnosis["isroleauthorized"];
+
+    $student->enrolment = $enrolment;
+    // On expose la valeur pour le template, elle ne sera affichée que si l'option est réellement cochée.
+    $processedstudent = presence::process_student($student, $courseid, $paymentsimages, $roles);
+    $processedstudent->enrolid = $enrolid;
+    $processedstudent->invalid_enrolments = true;
+    $processedstudent->inactive_enrolments = true;
+    $processedstudent->isactive = true;
+    $processedstudent->courseid = $courseid;
+
+    return $processedstudent;
+}

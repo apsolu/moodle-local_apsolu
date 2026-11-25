@@ -511,6 +511,7 @@ $string['importing_license'] = 'Importation des licences FFSU';
 $string['importing_license_help'] = 'Importe les licences FFSU dans APSOLU.
 
 Le fichier doit être au format csv. La première ligne du fichier ne sera pas traitée.';
+$string['impossible_update_due_to_invalid_context'] = "Échec de la modification : un contexte invalide empêche la mise à jour du rôle sur cette inscription.";
 $string['in_progress'] = 'En cours';
 $string['information_to_hide_in_user_profile'] = 'Information à cacher dans le profil utilisateur';
 $string['information_to_hide_in_user_profile_help'] = 'Les informations sélectionnées dans ce menu ne seront visibles que pour les utilisateurs ayant la permission « {$a} ».';

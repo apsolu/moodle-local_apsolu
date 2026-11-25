@@ -26,8 +26,10 @@
 <div id="apsolu-attendance-popup" data-userid={{userid}}>
     <div id="apsolu-attendance-ajax-edit-enrolment">
         <div class="popup-header d-flex">
-            {{#editenrolment}}{{#str}}attendance_edit_enrolment, local_apsolu{{/str}}{{/editenrolment}}
-            {{^editenrolment}}{{#str}}attendance_enrol_now, local_apsolu{{/str}}{{/editenrolment}}
+            <span class="popup-title">
+                {{#editenrolment}}{{#str}}attendance_edit_enrolment, local_apsolu{{/str}}{{/editenrolment}}
+                {{^editenrolment}}{{#str}}attendance_enrol_now, local_apsolu{{/str}}{{/editenrolment}}
+            </span>
             <button class="btn btn-close btn-close-white" aria-label="Fermer">
         </div>
 

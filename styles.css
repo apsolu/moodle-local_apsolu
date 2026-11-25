@@ -765,3 +765,17 @@ select.tablesorter-filter {
 .apsolu-attendance-edit-enrolments {
     min-width: 175px; /* les deux boutons doivent avoir la même largeur */
 }
+
+/* Animation pour mettre en évidence les cellules modifiées par la popup de gestion des inscriptions */
+@keyframes row-updated {
+    20% {
+        opacity: 0.4;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+#apsolu-attendance-table tr.row-updated > td.enrolmentrelated {
+    animation: row-updated 2s ease-out;
+}

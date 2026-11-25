@@ -193,7 +193,6 @@ if (isset($_POST['apsolu']) === true) {
 }
 
 $global_presences = attendance::getAllCalendarPresences($sessionid);
-
 $payments = Payment::get_users_cards_status_per_course($courseid);
 $paymentsimages = Payment::get_statuses_images();
 
