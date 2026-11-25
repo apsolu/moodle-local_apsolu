@@ -31,13 +31,13 @@ class presence {
      * Crée l'objet représentant un étudiant dans le tableau de prise des présences, à partir des données issues
      * de différentes sources.
      *
-     * @param stdClass $student informations sur l'étudient.
+     * @param stdClass $student informations sur l'étudiant.
      * @param int $courseid cours correspondant à la session.
      * @param array $paymentsimages images correspondant aux différents statuts de paiement.
      * @param array $roles liste des rôles (types d'inscription).
-     * @return void
+     * @return stdClass informations de l'étudiant formatées pour la ligne du tableau des présences.
      */
-    public static function process_student(stdClass $student, int $courseid, array $paymentsimages, array $roles) {
+    public static function process_student(stdClass $student, int $courseid, array $paymentsimages, array $roles): stdClass {
         // 1. Données liées au profil.
         $processed = new stdClass();
         $processed->id = $student->id;
@@ -82,7 +82,6 @@ class presence {
         $processed->comment = "";
         if (empty($student->presence) === false) { // Il y a déjà une présence enregistrée ?
             $processed->presence_status = $student->presence->statusid;
-        } else {
             $processed->comment = $student->presence->description ?? "";
         }
 
@@ -115,9 +114,8 @@ class presence {
 
             // Liste d'inscription.
             $processed->enrolment_list = get_enrol_list_fieldvalue($student->enrolment->status, 'status', false, false);
-            if ($getinvalidenrolments) {
-                $processed->enrolment_icon = get_list_icon_classname($student->enrolment->status);
-            }
+
+            $processed->enrolment_icon = get_list_icon_classname($student->enrolment->status);
 
             // L'inscription existe, mais n'est pas valide (rôle, cohorte, population...).
             $unauthorizedenrolments = [];
