@@ -684,7 +684,8 @@ select.tablesorter-filter {
     }
 }
 
-#page-local-apsolu-attendance-index .contact-action-btn > button {
+/* Bouton "email" */
+.contact-action-btn > button {
     --bs-btn-color: var(--apsolu-color-custom-3);
     --bs-btn-active-color: var(--bs-btn-color);
     --bs-btn-hover-color: var(--bs-btn-color);
@@ -693,10 +694,15 @@ select.tablesorter-filter {
     padding-top: .15rem;
     padding-bottom: .15rem;
     border: none;
+    font-size: 1rem;
 
     &:hover {
         filter: brightness(1.2);
     }
+}
+
+#apsolu-attendance-table .contact-action-btn > button {
+    font-size: 1.25rem;
 }
 
 #page-local-apsolu-attendance-index .contact-action-btn .dropdown-menu li .dropdown-copy {
