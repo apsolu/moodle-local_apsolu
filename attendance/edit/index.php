@@ -80,9 +80,12 @@ $enrolinstances = $DB->get_records('enrol', $conditions = ['courseid' => $course
 // On recherche donc s'il y a une méthode d'inscription active dont les dates de début et de fin incluent la session consultée.
 foreach ($enrolinstances as $instance) {
     if (
-        time() > $instance->enrolstartdate && // Les inscriptions ont débuté ?
-        $session->sessiontime >= $instance->customint7 && // La session se situe après le début du cours ?
-        (empty($instance->customint8) === true || // Le cours n'est pas terminé et la date de fin se trouve après la session, ou n'a pas de date de fin ?
+        // Les inscriptions ont débuté ?
+        time() > $instance->enrolstartdate &&
+        // La session se situe après le début du cours ?
+        $session->sessiontime >= $instance->customint7 &&
+        // Le cours n'est pas terminé et la date de fin se trouve après la session, ou n'a pas de date de fin ?
+        (empty($instance->customint8) === true ||
             (time() < $instance->customint8 && $session->sessiontime <= $instance->customint8))
     ) {
         $activeenrolid = $instance->id;

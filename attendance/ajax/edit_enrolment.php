@@ -70,7 +70,8 @@ if (empty($ueid) == false) {
     $statusid = $userenrolment->status;
     $roleid = $userenrolment->roleid;
     $formtitle = get_string("attendance_edit_enrolment", "local_apsolu");
-} else { // The user is not yed enroled.
+} else {
+    // The user is not yed enroled.
     $isenroled = false;
     $statusid = $roleid = 0;
     $formtitle = get_string("attendance_enrol_now", "local_apsolu");
@@ -167,9 +168,9 @@ exit;
  * Génère à nouveau les informations de l'étudiant afin de mettre à jour le template avec les données
  * impactées par la modification de l'inscription.
  *
- * @param integer $userid
- * @param integer $enrolid
- * @param integer $courseid
+ * @param int $userid user id
+ * @param int $enrolid enrol id
+ * @param int $courseid course id
  * @return stdClass
  */
 function process_user(int $userid, int $enrolid, int $courseid): stdClass {

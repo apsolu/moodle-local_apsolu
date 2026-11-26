@@ -171,7 +171,8 @@ class presence {
             // TODO : améliorer l'attribution des icônes en ajoutant un champ dans la table mdl_apsolu_attendance_statuses.
             $status->label = $status->longlabel;
 
-            if (empty($status->absence) == true) {  // Statut correspondant à une présence (Présent, En retard...).
+            if (empty($status->absence) == true) {
+                // Statut correspondant à une présence (Présent, En retard...).
                 if ($status->label == 'En retard') {
                     $status->icon = 'fa-clock';
                 } else {

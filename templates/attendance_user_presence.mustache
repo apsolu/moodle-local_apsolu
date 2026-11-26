@@ -73,14 +73,7 @@
         {{^isguest}}{{^active_enrolment}}<td class="text-center table-warning enrolmentrelated" data-col="isactive">{{#str}}inactive{{/str}}</td>{{/active_enrolment}}{{/isguest}}
     {{/inactive_enrolments}}
     <td class="profilelink enrolmentrelated" data-col="profilelink">
-    {{#profilelink}}
-        <a class="d-inline-block aabtn" href="{{{profilelink}}}">
-        {{{picture}}}
-        </a>
-    {{/profilelink}}
-    {{^profilelink}}
-        {{{picture}}}
-    {{/profilelink}}
+    {{> local_apsolu/user_profile_picture}}
     </td>
     <td class="text-center">
         {{#email}}
