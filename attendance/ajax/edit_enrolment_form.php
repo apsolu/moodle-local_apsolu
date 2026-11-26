@@ -19,7 +19,7 @@ defined('MOODLE_INTERNAL') || die;
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * Classe pour le formulaire permettant de prendre les présences.
+ * Classe pour le formulaire permettant de modifier une inscription depuis la page de prise des présences d'une session.
  *
  * @package    local_apsolu
  * @copyright  2017 Université Rennes 2
@@ -55,6 +55,9 @@ class edit_enrolment_form extends moodleform {
         // Enrolid.
         $mform->addElement('hidden', 'enrolid', null);
         $mform->setType('enrolid', PARAM_INT);
+
+        $mform->addElement('hidden', 'ueid', null);
+        $mform->setType('ue', PARAM_INT);
 
         // Submit buttons.
         $buttonarray[] = &$mform->createElement('submit', 'submitbutton', get_string('savechanges'));

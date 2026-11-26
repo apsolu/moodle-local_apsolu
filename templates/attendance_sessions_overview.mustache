@@ -127,8 +127,8 @@
     <tbody class="align-children-middle">
     {{#users}}
     <tr>
-        <td>{{{ picture }}}</td>
-        <td>{{ lastname }} {{ firstname }}</td>
+        <td>{{> local_apsolu/user_profile_picture}}</td>
+        <td class='d-flex align-items-center'>{{ lastname }} {{ firstname }} {{#email}} {{> local_apsolu/user_email}}  {{/email}} </td>
         <td class="text-center">
             <span class="d-none">{{enrolment_type_order}}</span>
             {{#guest}}<i class="fa fa-fw fa-user-plus icon iconsmall me-0" title="{{#str}}guest, local_apsolu{{/str}}" role="img" aria-label="{{#str}}guest, local_apsolu{{/str}}"></i>{{/guest}}

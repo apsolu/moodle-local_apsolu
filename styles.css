@@ -608,3 +608,180 @@ select.tablesorter-filter {
     background-color: var(--bs-table-bg) !important; /* stylelint-disable-line declaration-no-important */
 }
 /* Fin de la solution temporaire en attendant la résolution du bug MDL-85523. */
+
+#page-local-apsolu-attendance-index .table-danger:has(.collapse) {
+    width: 280px;
+}
+
+#page-local-apsolu-attendance-index [aria-expanded="false"] > .collapse-label-less,
+#page-local-apsolu-attendance-index [aria-expanded="true"] > .collapse-label-more {
+    display: none;
+}
+
+/* Boutons pour gérer la prise de présence */
+.apsolu-presence-group {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: .5rem;
+}
+
+.apsolu-presence-group .btn {
+    min-width: 5.75rem; /* Largeur stable quel que soit le statut affiché. */
+    white-space: nowrap;
+    padding: .25rem .6rem .25rem .3rem;
+    --bs-btn-font-size: 0.75rem;
+}
+
+.apsolu-presence-group .btn:empty::before {
+    content: "\00a0"; /* Avant l'initialisation du JS, le bouton est vide :
+        on réserve sa hauteur pour éviter un saut de mise en page. */
+}
+
+.apsolu-presence-group .btn i {
+    vertical-align: text-bottom;
+}
+.apsolu-presence-group .btn i::before {
+    font-size: .9rem;
+}
+
+.apsolu-presence-group .btn-presence[data-selected="true"] {
+    outline: 1.5px solid var(--bs-btn-color);
+}
+
+.apsolu-presence-group .btn-absence[data-selected="true"] {
+    outline: 1.5px solid var(--bs-btn-color);
+}
+
+/* Griser le bouton qui est sélectionné au survol de l'autre bouton de la cellule qui lui est mis en évidence */
+.apsolu-presence-group:has(.btn-presence[data-selected="false"]:hover) .btn-absence[data-selected="true"] {
+    --bs-btn-color: var(--bs-secondary);
+    --bs-btn-border-color: var(--bs-secondary);
+    outline: none;
+}
+.apsolu-presence-group:has(.btn-absence[data-selected="false"]:hover) .btn-presence[data-selected="true"] {
+    --bs-btn-color: var(--bs-secondary);
+    --bs-btn-border-color: var(--bs-secondary);
+    outline: none;
+}
+
+/* Si un des deux boutons est actif, l'autre bouton est grisé */
+.apsolu-presence-group:has(.btn-presence[data-selected="true"]) .btn-absence[data-selected="false"] {
+    --bs-btn-color: var(--bs-secondary);
+    border-color: var(--bs-secondary);
+
+    &:hover {
+        border-color: var(--bs-gray-600);
+    }
+}
+
+.apsolu-presence-group:has(.btn-absence[data-selected="true"]) .btn-presence[data-selected="false"] {
+    --bs-btn-color: var(--bs-secondary);
+    border-color: var(--bs-secondary);
+
+    &:hover {
+        border-color: var(--bs-gray-600);
+    }
+}
+
+/* Bouton "email" */
+.contact-action-btn > button {
+    --bs-btn-color: var(--apsolu-color-custom-3);
+    --bs-btn-active-color: var(--bs-btn-color);
+    --bs-btn-hover-color: var(--bs-btn-color);
+    padding-left: .5rem;
+    padding-right: .5rem;
+    padding-top: .15rem;
+    padding-bottom: .15rem;
+    border: none;
+    font-size: 1rem;
+
+    &:hover {
+        filter: brightness(1.2);
+    }
+}
+
+#apsolu-attendance-table .contact-action-btn > button {
+    font-size: 1.25rem;
+}
+
+#page-local-apsolu-attendance-index .contact-action-btn .dropdown-menu li .dropdown-copy {
+    color: var(--bs-gray-700);
+    &:hover {
+        color: var(--bs-dropdown-link-hover-color);
+    }
+}
+
+#apsolu-attendance-popup {
+    background-color: var(--bs-gray-300);
+    min-width: 20%;
+    max-width: 50%;
+    text-align: justify;
+    padding: 0;
+    cursor: default;
+    border-radius: 10px;
+}
+
+#apsolu-attendance-popup:active,
+#apsolu-attendance-popup:focus {
+    outline-width: 5px !important; /* stylelint-disable-line declaration-no-important */
+    outline-style: outset !important; /* stylelint-disable-line declaration-no-important */
+    outline-color: var(--bs-primary) !important; /* stylelint-disable-line declaration-no-important */
+    outline-offset: 1px !important; /* stylelint-disable-line declaration-no-important */
+}
+
+#apsolu-attendance-ajax-edit-enrolment {
+
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+
+
+    & .popup-header {
+        margin: 0;
+        padding: 20px 0 20px 25px;
+        background-color: var(--bs-blue);
+        border-radius: 10px 10px 0 0;
+        color: var(--bs-light);
+        font-size: 1.125rem;
+    }
+
+    & div[data-groupname="buttonar"] div[data-fieldtype="group"] {
+        flex-direction: row;
+    }
+
+    & .popup-header + p {
+        margin: 15px;
+    }
+
+    & form,
+    p.alert {
+        margin: 10px 25px 25px 25px;
+    }
+
+    & .btn-close {
+        margin-right: 1rem;
+        margin-left: auto;
+        color: #fff;
+    }
+
+}
+
+.apsolu-attendance-edit-enrolments {
+    min-width: 175px; /* les deux boutons doivent avoir la même largeur */
+}
+
+/* Animation pour mettre en évidence les cellules modifiées par la popup de gestion des inscriptions */
+@keyframes row-updated {
+    20% {
+        opacity: 0.4;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+#apsolu-attendance-table tr.row-updated > td.enrolmentrelated {
+    animation: row-updated 2s ease-out;
+}

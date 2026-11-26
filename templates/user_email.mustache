@@ -1,0 +1,43 @@
+{{!
+    @template local_apsolu/user_email
+
+    Template Moodle pour saisir les présences d'une séance.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * id
+    * email
+
+    Example context (json):
+    {  
+        "id": 45,
+        "email": "etudiant45@example.com"
+    }
+}}
+
+<input type="hidden" name="emailaddress" aria-hidden=true id="email-{{id}}" value={{{email}}}>
+<div class="contact-action-btn">        
+    <button type="button" class="btn"
+            data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+            aria-label="{{#str}}contact, local_apsolu{{/str}}"><i class="fa fa-fw fa-envelope" aria-hidden="true"></i></button>
+    <ul class="dropdown-menu dropdown-menu-end">
+        <li>
+            <a class="dropdown-item dropdown-mailto" href="mailto:{{email}}"
+                aria-label="{{#str}}write_to_email_address, local_apsolu, {{email}}{{/str}}">
+                <i class="fa fa-fw fa-envelope me-2" aria-hidden="true"></i>{{email}}</a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+            <button type="button" class="dropdown-item dropdown-copy" data-action="copytoclipboard"
+                    data-clipboard-target="#email-{{id}}">
+                <i class="fa fa-fw fa-copy me-2" aria-hidden="true"></i>{{#str}}copy_email_address, local_apsolu{{/str}}
+            </button>
+        </li>
+    </ul>
+</div>
+                

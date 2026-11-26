@@ -24,6 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die;
 
+require_once($CFG->dirroot . '/user/lib.php');
+
 $calendarid = optional_param('calendarid', null, PARAM_INT); // Calendar id.
 $sessionid = optional_param('sessionid', 0, PARAM_INT); // Session id.
 
@@ -191,16 +193,27 @@ ksort($users);
 
 $data->users = [];
 foreach ($users as $user) {
-    $picture = new user_picture($user);
-    $picture->size = 40;
-
     $student = new stdClass();
-    $student->picture = $OUTPUT->render($picture);
+    $student->id = $user->id;
     $student->lastname = $user->lastname;
     $student->firstname = $user->firstname;
+    $student->email = $user->email;
     $student->guest = $user->guest;
     $student->presences_per_sessions = [];
     $student->total_presences_per_statuses = $totalpresences;
+
+    if ($student->guest) {
+        // Si l'étudiant n'est pas inscrit au cours : la photo renvoie vers le profil
+        // à condition que l'utilisateur courant aie le droit de consulter ce profil, soit parce qu'il est
+        // gestionnaire ou administrateur soit parce que l'étudiant est inscrit dans un autre de ses cours.
+        if (user_can_view_profile($user, null)) {
+            $student->profilelink = new \moodle_url('/user/profile.php', ['id' => $user->id]);
+        }
+    } else {
+        // Si l'étudiant est inscrit : la photo renvoie vers la vue du profil utilisateur dans le contexte du cours.
+        $student->profilelink = new \moodle_url('/user/view.php', ['id' => $user->id, 'course' => $courseid]);
+    }
+    $student->picture = $OUTPUT->user_picture($user, ['size' => 40, 'link' => false]);
 
     // TODO: optimiser en sortant cette requête dans la boucle.
     $fields = 'sessionid, statusid, description';

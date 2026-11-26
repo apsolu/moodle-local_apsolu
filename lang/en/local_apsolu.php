@@ -211,6 +211,7 @@ $string['commercial_offers_help'] = 'J’autorise la FFSU à m’adresser des of
 $string['communication'] = 'Communication';
 $string['confirm'] = 'Confirmer';
 $string['copy'] = 'Copier';
+$string['copy_email_address'] = 'Copier l’adresse mail';
 $string['course'] = 'Créneau horaire';
 $string['course_format'] = 'Format de créneau';
 $string['course_has_been_deleted'] = 'Le créneau horaire a été supprimé.';
@@ -510,6 +511,7 @@ $string['importing_license'] = 'Importation des licences FFSU';
 $string['importing_license_help'] = 'Importe les licences FFSU dans APSOLU.
 
 Le fichier doit être au format csv. La première ligne du fichier ne sera pas traitée.';
+$string['impossible_update_due_to_invalid_context'] = "Échec de la modification : un contexte invalide empêche la mise à jour du rôle sur cette inscription.";
 $string['in_progress'] = 'En cours';
 $string['information_to_hide_in_user_profile'] = 'Information à cacher dans le profil utilisateur';
 $string['information_to_hide_in_user_profile_help'] = 'Les informations sélectionnées dans ce menu ne seront visibles que pour les utilisateurs ayant la permission « {$a} ».';
@@ -644,12 +646,14 @@ $string['no_course_sessions_found_please_check_the_period_settings'] = 'Aucune s
 $string['no_courses_to_grade'] = 'Aucun créneau à évaluer';
 $string['no_course_types'] = 'Aucun format d’activités';
 $string['no_qrcode_found'] = 'Aucun QR code existant pour la session indiquée. Merci de générer un QR code avant de le modifier ou de l’imprimer';
+$string['no_enrolment'] = 'Pas d’inscription';
 $string['no_files'] = 'Aucun fichier';
 $string['no_gradeitems'] = 'Aucun élément d’évaluation';
 $string['no_grades'] = 'Aucune note';
 $string['no_histories'] = 'Aucun historique';
 $string['no_holidays'] = 'Aucun jour férié';
 $string['no_messages_sent_to_forum'] = 'Aucun message publié dans le forum du cours.';
+$string['no_modifications_detected'] = 'Aucune modification détectée';
 $string['no_payment_card'] = 'Veuillez sélectionner au moins une des cartes.';
 $string['no_pending_payments_found'] = 'Aucun paiement en attente n’a été trouvé';
 $string['no_recorded_attendances'] = 'Aucune présence enregistrée';
@@ -1100,6 +1104,7 @@ $string['whatever'] = 'Peu importe';
 $string['with_insurance'] = 'Avec IA';
 $string['woman'] = 'Femme';
 $string['work_mail'] = 'Mail pro';
+$string['write_to_email_address'] = 'Écrire à l’adresse';
 $string['X_choices_at_the_most'] = '{$a} choix maximum';
 $string['X_minutes'] = '{$a} minutes';
 $string['X_qr_code_created'] = 'QR code généré pour la session {$a}';
@@ -1273,6 +1278,7 @@ $string['no_location'] = 'Aucun lieu';
 
 $string['address'] = 'Adresse postale';
 $string['addresses'] = 'Adresses postales';
+$string['contact'] = 'Contact';
 $string['email'] = 'Adresse de courriel';
 $string['emails'] = 'Adresses de courriel';
 $string['longitude'] = 'Longitude';
@@ -1319,6 +1325,9 @@ $string['federation_number_help'] = 'Si par le passé, vous avez déjà pris une
 Si vous n’avez jamais pris de licence à la FFSU, vous devez laisser ce champ vide.';
 $string['medical_certificate'] = 'Certificat médical';
 $string['federation_paid'] = 'Adhésion payée';
+$string['federation_licence_assigned'] = 'Licence attribuée';
+$string['federation_licence_requested'] = 'Demande d’adhésion en cours de traitement';
+$string['federation_licence_request_status'] = 'Statut de la licence';
 
 // Misc.
 $string['empty_field'] = 'Le champ « {$a} » ne peut pas être vide.';
@@ -1441,10 +1450,13 @@ $string['attendance_enrolment_type_short'] = '<abbr title="Type d’inscription"
 $string['attendance_complement'] = 'Information';
 $string['attendance_allowed_enrolment'] = 'Inscription autorisée';
 $string['attendance_forbidden_enrolment'] = 'Type d’inscription non autorisée';
+$string['attendance_forbidden_role'] = 'Le rôle attribué n’est pas valide dans ce contexte.';
+$string['attendance_forbidden_userprofile'] = 'L’utilisateur n’est dans aucune cohorte autorisée à s’inscrire à ce cours avec ce rôle.';
 $string['attendance_enrolment_list'] = 'Liste d’inscription';
 $string['attendance_enrolments_management'] = 'Gestion des inscriptions';
 $string['attendance_edit_enrolment'] = 'Modifier l’inscription';
-$string['attendance_ontime_enrolment'] = 'Inscription ponctuelle';
+$string['attendance_enrol_now'] = 'Inscrire maintenant';
+$string['attendance_ontime_enrolment'] = 'Prise de présence ponctuelle (invité)';
 $string['attendance_forum_notify'] = 'Notifier dans le forum';
 $string['attendance_error_no_modification'] = 'La notification dans le forum des annonces n’a pas été publiée car ni le jour de la session, ni le lieu de la session n’ont été modifés.';
 $string['attendance_error_no_news_forum'] = 'Le forum des annonces est absent de ce cours. Il est donc impossible d’écrire le message dans ce forum pour notifier les étudiants.';
@@ -1492,6 +1504,8 @@ $string['strftimedatetime'] = '%A %d %B à %Hh%M';
 $string['strftimedatetimewithyear'] = '%A %d %B %Y à %Hh%M';
 $string['strftimedate'] = '%A %d %B';
 $string['strftimeyear'] = '%Y';
+$string['learnmoreabout'] = 'En savoir plus';
+$string['less'] = 'Moins';
 
 // Payments.
 $string['paymentsiuaps'] = 'Paiement auprès du SIUAPS';
