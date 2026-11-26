@@ -137,12 +137,11 @@ $totalpresencespersessions = [];
 $users = [];
 
 // Récupère la liste des utilisateurs inscrits aux cours.
-// TODO: retrouver pourquoi on affiche les utilisateurs inscrits manuellement.
 $sql = "SELECT DISTINCT u.*, '0' AS guest, ra.roleid, ue.timecreated AS timestart
           FROM {user} u
           JOIN {user_enrolments} ue ON u.id = ue.userid
           JOIN {enrol} e ON e.id = ue.enrolid
-          JOIN {role_assignments} ra ON u.id = ra.userid AND ((e.id = ra.itemid) OR (e.enrol = 'manual' AND ra.itemid = 0))
+          JOIN {role_assignments} ra ON u.id = ra.userid AND e.id = ra.itemid
           JOIN {role} r ON r.id = ra.roleid
          WHERE ue.status = 0
            AND e.status = 0
