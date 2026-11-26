@@ -52,7 +52,7 @@ class presence {
             }
         } else {
             // Si l'étudiant est inscrit : la photo renvoie vers la vue du profil utilisateur dans le contexte du cours.
-            $processed->profilelink = new \moodle_url('/user/view.php', ['id' => $student->id, 'course' => $course->id]);
+            $processed->profilelink = new \moodle_url('/user/view.php', ['id' => $student->id, 'course' => $courseid]);
         }
 
         $processed->picture = $student->picture ?? "";
@@ -80,7 +80,8 @@ class presence {
         // 2. Données liées aux présences.
         $processed->presence_status = "0";
         $processed->comment = "";
-        if (empty($student->presence) === false) { // Il y a déjà une présence enregistrée ?
+        if (empty($student->presence) === false) {
+            // Il y a déjà une présence enregistrée ?
             $processed->presence_status = $student->presence->statusid;
             $processed->comment = $student->presence->description ?? "";
         }
@@ -178,14 +179,16 @@ class presence {
                     $status->icon = 'fa-check';
                 }
                 $presences[] = $status;
-            } else { // Statut correspondant à une absence (Absent, Dispensé, Excusé...)
+            } else {
+                // Statut correspondant à une absence (Absent, Dispensé, Excusé...)
                 if ($status->label == 'Dispensé') {
                     $status->icon = 'fa-hand';
                     $absences[] = $status;
                 } else {
                     // Les autres statuts "absent" : icône fa-xmark.
                     $status->icon = 'fa-xmark';
-                    if ($status->label == 'Absent') { // En premier dans la liste des statuts "absent".
+                    if ($status->label == 'Absent') {
+                        // En premier dans la liste des statuts "absent".
                         array_unshift($absences, $status);
                     } else {
                         $absences[] = $status;
