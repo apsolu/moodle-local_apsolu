@@ -50,6 +50,9 @@ try {
         // Remplace les caractères non ascii.
         $record->shortname = core_text::specialtoascii($record->shortname);
 
+        // Supprime tous les caractères non autorisés.
+        $record->shortname = param::ALPHANUMEXT->clean($record->shortname);
+
         // Enregistre le nouveau nom abrégé.
         $DB->update_record('apsolu_courses_types', $record);
     }
