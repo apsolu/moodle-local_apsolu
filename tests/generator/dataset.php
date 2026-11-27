@@ -2121,7 +2121,7 @@ class dataset {
 
         // Génère des données avec un profil étudiant.
         $idnumbers = [];
-        for ($i = 1; $i < 60; $i++) {
+        for ($i = 1; $i < $maxstudents = 200; $i++) {
             if ($i % 2 === 0) {
                 $sex = 'M';
             } else {
