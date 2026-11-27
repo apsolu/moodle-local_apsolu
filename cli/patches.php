@@ -54,6 +54,12 @@ try {
         $DB->update_record('apsolu_courses_types', $record);
     }
 
+    // Réinitialise la définition des webservices du module enrol_select.
+    require_once($CFG->libdir . '/clilib.php');
+    require_once($CFG->libdir . '/upgradelib.php');
+
+    external_update_descriptions('enrol_select');
+
     mtrace(get_string('success'));
 } catch (Exception $exception) {
     mtrace(get_string('error'));
