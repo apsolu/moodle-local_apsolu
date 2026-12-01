@@ -1201,6 +1201,11 @@ class dataset {
         }
 
         foreach ($selectinstances as $instance) {
+            if ($instance->enrolstartdate > time()) {
+                // Les inscriptions sur cette instance n'ont pas démarré.
+                continue;
+            }
+
             $i = 0;
             $enroled = [];
 
