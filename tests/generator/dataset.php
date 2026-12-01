@@ -207,6 +207,50 @@ class dataset {
                     $qrcode->save();
                 }
             }
+
+            // Attribue des présences à des invités.
+            $countsessions = count($sessions);
+
+            $maxsessions = 10;
+            if ($maxsessions > $countsessions) {
+                $maxsessions = $countsessions;
+            }
+
+            $countinvitations = rand(0, $maxsessions); // Détermine le nombre de sessions accueillant des invités.
+            if ($countinvitations === 0) {
+                continue;
+            }
+
+            $students = $DB->get_records_sql("SELECT u.* FROM {user} u WHERE username LIKE 'etudiant%'");
+
+            // Tire au sort une dizaine de sessions.
+            foreach (array_rand($sessions, $countinvitations) as $sessionid) {
+                if ($sessions[$sessionid]->sessiontime > time()) {
+                    // Ne pas enregistrer une invitation dans le futur.
+                    continue;
+                }
+
+                // Ajoute entre 0 et 2 invités par session.
+                $countinvitationspersession = rand(0, 2);
+                for ($i = 0; $i < $countinvitationspersession; $i++) {
+                    $studentid = array_rand($students);
+                    if ($DB->get_records('apsolu_attendance_presences', ['studentid' => $studentid, 'sessionid' => $sessionid])) {
+                        // L'étudiant a déjà une présence.
+                        continue;
+                    }
+
+                    // Enregistre une présence.
+                    $presence = new Apsolu\attendancepresence();
+                    $presence->studentid = $studentid;
+                    $presence->teacherid = $teacher->id;
+                    $presence->statusid = $present->id;
+                    $presence->description = '';
+                    $presence->timecreated = $sessions[$sessionid]->sessiontime;
+                    $presence->timemodified = $sessions[$sessionid]->sessiontime;
+                    $presence->sessionid = $sessionid;
+                    $presence->save();
+                }
+            }
         }
     }
 
