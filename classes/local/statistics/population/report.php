@@ -105,7 +105,7 @@ class report extends \local_apsolu\local\statistics\report {
   					INNER JOIN mdl_role R ON ra.roleid = R.id AND R.archetype != \'student\'
   					WHERE ctx.instanceid = E.courseid) as teachers,
             AL.name as locationname,
-            APSOLU_S.id,APSOLU_S.name as skillsname,
+            APSOLU_S.id,IFNULL(APSOLU_S.name, "") as skillsname,
             CONCAT(
                 LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.hour\'), 2, "0"), \':\',
                 LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.minute\'), 2, "0"), \'-\',
@@ -141,9 +141,9 @@ class report extends \local_apsolu\local\statistics\report {
                                                    AND CUSTOMDATA3.fieldid = ' . $customfields['weekday']->id . '
           INNER JOIN {customfield_data} CUSTOMDATA4 ON CUSTOMDATA4.instanceid = C.id
                                                    AND CUSTOMDATA4.fieldid = ' . $customfields['timerange']->id . '
-          INNER JOIN {customfield_data} CUSTOMDATA5 ON CUSTOMDATA5.instanceid = C.id
+          LEFT JOIN {customfield_data} CUSTOMDATA5 ON CUSTOMDATA5.instanceid = C.id
                                                    AND CUSTOMDATA5.fieldid = ' . $customfields['skill']->id . '
-          INNER JOIN {apsolu_skills} APSOLU_S on APSOLU_S.id = CUSTOMDATA5.intvalue
+          LEFT JOIN {apsolu_skills} APSOLU_S on APSOLU_S.id = CUSTOMDATA5.intvalue
           INNER JOIN {customfield_data} CUSTOMDATA6 ON CUSTOMDATA6.instanceid = C.id
                                                    AND CUSTOMDATA6.fieldid = ' . $customfields['location']->id . '
           INNER JOIN {apsolu_locations} AL ON AL.id = CUSTOMDATA6.intvalue
