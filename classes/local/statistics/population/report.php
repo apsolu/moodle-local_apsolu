@@ -80,8 +80,8 @@ class report extends \local_apsolu\local\statistics\report {
       				ELSE CASE WHEN UE.status = 3 THEN "Liste complémentaire"
       				ELSE CASE WHEN UE.status = 4 THEN "Liste des étudiants désinscrits"
       			END END END END AS statusname,
-                C.id as slotid, CUSTOMDATA2.charvalue as slotevent, CUSTOMDATA3.intvalue as slotnumweekday,
-                DAYNAME(CONCAT("1970-09-2", CUSTOMDATA3.intvalue)) as slotweekday,
+                C.id as slotid, CUSTOMDATA2.charvalue as slotevent, IFNULL(CUSTOMDATA3.intvalue, "") as slotnumweekday,
+                IF(CUSTOMDATA3.intvalue IS NULL, "", DAYNAME(CONCAT("1970-09-2", CUSTOMDATA3.intvalue))) as slotweekday,
                 CONCAT(
                     LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.hour\'), 2, "0"), \':\',
                     LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.minute\'), 2, "0")
@@ -137,7 +137,7 @@ class report extends \local_apsolu\local\statistics\report {
                                                    AND CUSTOMDATA1.fieldid = ' . $customfields['type']->id . '
           INNER JOIN {customfield_data} CUSTOMDATA2 ON CUSTOMDATA2.instanceid = C.id
                                                    AND CUSTOMDATA2.fieldid = ' . $customfields['category']->id . '
-          INNER JOIN {customfield_data} CUSTOMDATA3 ON CUSTOMDATA3.instanceid = C.id
+          LEFT JOIN {customfield_data} CUSTOMDATA3 ON CUSTOMDATA3.instanceid = C.id
                                                    AND CUSTOMDATA3.fieldid = ' . $customfields['weekday']->id . '
           INNER JOIN {customfield_data} CUSTOMDATA4 ON CUSTOMDATA4.instanceid = C.id
                                                    AND CUSTOMDATA4.fieldid = ' . $customfields['timerange']->id . '
@@ -288,14 +288,15 @@ class report extends \local_apsolu\local\statistics\report {
                 [ 'data' => "slotevent", 'title' => get_string('event', 'local_apsolu')],
                 [ 'data' => "skillsname", 'title' => get_string('skill', 'local_apsolu')],
                 [ 'data' => "slotnumweekday", 'title' => get_string('weekday', 'local_apsolu'),
-                    "render" => "function ( data, type, row ) {return moment.weekdays()[(data==7) ? 0 : data];}"],
+                    "render" => "function ( data, type, row ) {return data?(moment.weekdays()[(data==7) ? 0 : data]):'';}"],
                 [ 'data' => "slotstartend", 'title' => get_string('schedule', 'local_apsolu')],
                 [ 'data' => "locationname", 'title' => get_string('location', 'local_apsolu')],
                 [ 'data' => "teachers", 'title' => get_string('teacher', 'local_apsolu')],
                 [ 'data' => "cohortnames", 'visible' => false, 'title' => get_string('cohort', 'cohort')],
                 [ 'data' => null, 'visible' => false, 'title' => "Activité détaillée", "render" => "function ( data, type, row ) {
                     return data.activityname.replace(/\s/g,'&nbsp;') + '&nbsp;/&nbsp;' +
-                    moment.weekdays()[(data.slotnumweekday==7) ? 0 : data.slotnumweekday] +'&nbsp;/&nbsp;' +
+                    (data.slotnumweekday?(moment.weekdays()[(data.slotnumweekday==7) ? 0 : data.slotnumweekday]):'') +
+                    '&nbsp;/&nbsp;' +
                     data.slotstart + '&nbsp;-&nbsp;' + data.slotend + '&nbsp;/&nbsp;' + data.skillsname.replace(/\s/g,'&nbsp;');}"],
                 ];
                 $orders = [2 => 'asc', 3 => 'asc'];

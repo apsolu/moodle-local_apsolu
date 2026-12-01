@@ -52,8 +52,8 @@ class report extends \local_apsolu\local\statistics\report {
                   AC.id as calendarid, AC.name as calendarname,
                   ACT.id as calendartypeid,ACT.name as calendartypename,
                   ACI.id as cityid,ACI.name as cityname,
-                  C.id as slotid, CUSTOMDATA2.charvalue as slotevent, CUSTOMDATA3.intvalue as slotnumweekday,
-                  DAYNAME(CONCAT("1970-09-2", CUSTOMDATA3.intvalue)) as slotweekday,
+                  C.id as slotid, CUSTOMDATA2.charvalue as slotevent, IFNULL(CUSTOMDATA3.intvalue, "") as slotnumweekday,
+                  IF(CUSTOMDATA3.intvalue IS NULL, "", DAYNAME(CONCAT("1970-09-2", CUSTOMDATA3.intvalue))) as slotweekday,
                   CONCAT(
                          LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.hour\'), 2, "0"), \':\',
                          LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.minute\'), 2, "0")
@@ -91,7 +91,7 @@ class report extends \local_apsolu\local\statistics\report {
                                                 AND CUSTOMDATA1.fieldid = ' . $customfields['type']->id . '
        INNER JOIN {customfield_data} CUSTOMDATA2 ON CUSTOMDATA2.instanceid = C.id
                                                 AND CUSTOMDATA2.fieldid = ' . $customfields['category']->id . '
-       INNER JOIN {customfield_data} CUSTOMDATA3 ON CUSTOMDATA3.instanceid = C.id
+       LEFT JOIN {customfield_data} CUSTOMDATA3 ON CUSTOMDATA3.instanceid = C.id
                                                 AND CUSTOMDATA3.fieldid = ' . $customfields['weekday']->id . '
        INNER JOIN {customfield_data} CUSTOMDATA4 ON CUSTOMDATA4.instanceid = C.id
                                                 AND CUSTOMDATA4.fieldid = ' . $customfields['timerange']->id . '
@@ -128,7 +128,7 @@ class report extends \local_apsolu\local\statistics\report {
           [ 'data' => "placename", 'title' => get_string("locations", 'local_apsolu')],
           [ 'data' => "placeaddress", 'title' => get_string("address", 'local_apsolu')],
           [ 'data' => "slotnumweekday", 'title' => get_string("weekday", 'local_apsolu'),
-            "render" => "function ( data, type, row ) {return moment.weekdays()[(data==7) ? 0 : data];}"],
+            "render" => "function ( data, type, row ) {return data?(moment.weekdays()[(data==7) ? 0 : data]):'';}"],
           [ 'data' => "slotstart", 'title' => get_string("coursestartdate", 'local_apsolu')],
           [ 'data' => "slotend", 'title' => get_string("courseenddate", 'local_apsolu')],
           [ 'data' => "actifquota", 'title' => get_string("statistics_active_quota", 'local_apsolu')],
