@@ -202,10 +202,11 @@ $paymentsimages = Payment::get_statuses_images();
 // Construction des profils utilisateurs à afficher dans le tableau.
 $processed_students = [];
 foreach ($students as $student) {
+    $student->isguest = $student->isguest ?? false;
     if (
         // Les utilisateurs (hors invités) sans inscription valide / active si l'option correspondante
         // n'est pas cochée : ne sont pas affichés (même avec une présence saisie).
-        isset($student->isguest) === false && ( !($getinvalidenrolments || $student->enrolment->isvalid) ||
+        $student->isguest === false && ( !($getinvalidenrolments || $student->enrolment->isvalid) ||
         !($getinactiveenrolments || $student->enrolment->isactive))
     ) {
         continue;
