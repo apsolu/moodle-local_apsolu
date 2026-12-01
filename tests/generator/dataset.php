@@ -1209,8 +1209,9 @@ class dataset {
             $i = 0;
             $enroled = [];
 
-            if (str_contains($course->fullname, 'Athlétisme') === true) {
-                $instance->customint2 -= 5; // On laisse 5 places vacantes.
+            if (str_contains($course->fullname, 'Athlétisme') === true || str_contains($course->fullname, 'Basket') === true) {
+                $instance->customint1 -= rand(3, 7); // On laisse quelques places vacantes sur liste principale.
+                $instance->customint2 = 0; // On empêche les inscriptions sur liste complémentaire.
             }
 
             $sql = "SELECT cm.*, c.idnumber
