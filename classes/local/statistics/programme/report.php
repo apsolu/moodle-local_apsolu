@@ -93,7 +93,7 @@ class report extends \local_apsolu\local\statistics\report {
                                                 AND CUSTOMDATA2.fieldid = ' . $customfields['category']->id . '
        LEFT JOIN {customfield_data} CUSTOMDATA3 ON CUSTOMDATA3.instanceid = C.id
                                                 AND CUSTOMDATA3.fieldid = ' . $customfields['weekday']->id . '
-       INNER JOIN {customfield_data} CUSTOMDATA4 ON CUSTOMDATA4.instanceid = C.id
+       LEFT JOIN {customfield_data} CUSTOMDATA4 ON CUSTOMDATA4.instanceid = C.id
                                                 AND CUSTOMDATA4.fieldid = ' . $customfields['timerange']->id . '
        INNER JOIN {customfield_data} CUSTOMDATA5 ON CUSTOMDATA5.instanceid = C.id
                                                 AND CUSTOMDATA5.fieldid = ' . $customfields['location']->id . '
