@@ -224,7 +224,7 @@ class dataset {
             $students = $DB->get_records_sql("SELECT u.* FROM {user} u WHERE username LIKE 'etudiant%'");
 
             // Tire au sort une dizaine de sessions.
-            foreach (array_rand($sessions, $countinvitations) as $sessionid) {
+            foreach ((array) array_rand($sessions, $countinvitations) as $sessionid) {
                 if ($sessions[$sessionid]->sessiontime > time()) {
                     // Ne pas enregistrer une invitation dans le futur.
                     continue;
