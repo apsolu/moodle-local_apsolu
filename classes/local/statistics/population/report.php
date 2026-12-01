@@ -83,12 +83,12 @@ class report extends \local_apsolu\local\statistics\report {
                 C.id as slotid, CUSTOMDATA2.charvalue as slotevent, CUSTOMDATA3.intvalue as slotnumweekday,
                 DAYNAME(CONCAT("1970-09-2", CUSTOMDATA3.intvalue)) as slotweekday,
                 CONCAT(
-                    JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.hour\'), \':\',
-                    JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.minute\')
+                    LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.hour\'), 2, "0"), \':\',
+                    LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.minute\'), 2, "0")
                 ) AS slotstart,
                 CONCAT(
-                    JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.hour\'), \':\',
-                    JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.minute\')
+                    LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.hour\'), 2, "0"), \':\',
+                    LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.minute\'), 2, "0")
                 ) AS slotend,
       			Activity.id as activityid, Activity.name as activityname,
       			Grouping.id as groupid, Grouping.name as groupname,
@@ -107,10 +107,10 @@ class report extends \local_apsolu\local\statistics\report {
             AL.name as locationname,
             APSOLU_S.id,APSOLU_S.name as skillsname,
             CONCAT(
-                JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.hour\'), \':\',
-                JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.minute\'), \'-\',
-                JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.hour\'), \':\',
-                JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.minute\')
+                LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.hour\'), 2, "0"), \':\',
+                LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.minute\'), 2, "0"), \'-\',
+                LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.hour\'), 2, "0"), \':\',
+                LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.minute\'), 2, "0")
             ) AS slotstartend,
             (SELECT GROUP_CONCAT(DISTINCT co.name ORDER BY co.name SEPARATOR \'\r\')
   					FROM {cohort} co

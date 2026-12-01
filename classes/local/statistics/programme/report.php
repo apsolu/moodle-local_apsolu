@@ -55,12 +55,12 @@ class report extends \local_apsolu\local\statistics\report {
                   C.id as slotid, CUSTOMDATA2.charvalue as slotevent, CUSTOMDATA3.intvalue as slotnumweekday,
                   DAYNAME(CONCAT("1970-09-2", CUSTOMDATA3.intvalue)) as slotweekday,
                   CONCAT(
-                         JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.hour\'), \':\',
-                         JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.minute\')
+                         LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.hour\'), 2, "0"), \':\',
+                         LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.start.minute\'), 2, "0")
                         ) AS slotstart,
                   CONCAT(
-                         JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.hour\'), \':\',
-                         JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.minute\')
+                         LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.hour\'), 2, "0"), \':\',
+                         LPAD(JSON_EXTRACT(CUSTOMDATA4.shortcharvalue, \'$.end.minute\'), 2, "0")
                         ) AS slotend,
                   CASE WHEN E.customint3
                        THEN \'Oui\'
