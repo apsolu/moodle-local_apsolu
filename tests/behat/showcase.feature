@@ -41,9 +41,11 @@ Feature: Teste la présentation réalisée lors de démonstration de l'applicati
     When I follow "Gérer mes étudiants"
     And I follow "Enrol users"
     And I set the following fields to these values:
+      | Search | bobet |
+    And I set the following fields to these values:
       | Users | Léo Bobet (letudiant@example.com) |
       | Role  | Non évalué                        |
-      | Liste | Liste des acceptés      |
+      | Liste | Liste des acceptés                |
     And I press "Inscrire les utilisateurs"
     And I am on the "Homepage" page logged in as "letudiant"
     And I follow "Payer"
