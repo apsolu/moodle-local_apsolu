@@ -205,7 +205,7 @@ foreach ($students as $student) {
     if (
         // Les utilisateurs (hors invités) sans inscription valide / active si l'option correspondante
         // n'est pas cochée : ne sont pas affichés (même avec une présence saisie).
-        $student->isguest == false && ( !($getinvalidenrolments || $student->enrolment->isvalid) ||
+        isset($student->isguest) === false && ( !($getinvalidenrolments || $student->enrolment->isvalid) ||
         !($getinactiveenrolments || $student->enrolment->isactive))
     ) {
         continue;
