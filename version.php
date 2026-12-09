@@ -25,9 +25,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 // The current plugin version (Date: YYYYMMDDXX).
-$plugin->version = 2026111600;
+$plugin->version = 2026120900;
 
-$plugin->release = '5.2.5';
+$plugin->release = '5.2.6';
 
 // Requires Moodle 5.2.0.
 $plugin->requires = 2026042000;
@@ -49,6 +49,6 @@ $plugin->dependencies = [
     'customfield_apsolu_period' => '2026092300',
     'customfield_apsolu_skill' => '2026092300',
     'customfield_daterange' => '2026092300',
-    'customfield_timerange' => '2026111600',
+    'customfield_timerange' => '2026120900',
     'customfield_weekday' => '2026111600',
 ];

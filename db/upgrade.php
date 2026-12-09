@@ -27,6 +27,8 @@
 
 use core_customfield\api as CustomfieldAPI;
 use core_customfield\data_controller;
+use core\param;
+use core_text;
 use local_apsolu\core\attendancesession;
 use local_apsolu\core\course;
 use local_apsolu\core\coursetype;
@@ -2696,6 +2698,35 @@ function xmldb_local_apsolu_upgrade($oldversion = 0) {
                     }
                 }
             }
+        }
+
+        // Savepoint reached.
+        upgrade_plugin_savepoint(true, $version, 'local', 'apsolu');
+    }
+
+    $version = 2026120900;
+    if ($oldversion < $version) {
+        // Corrige les libellés cours de la table apsolu_courses_types.
+        foreach ($DB->get_records('apsolu_courses_types') as $record) {
+            $shortname = param::ALPHANUMEXT->clean($record->shortname);
+            if ($shortname === $record->shortname) {
+                continue;
+            }
+
+            // Remplace les espaces par des underscores.
+            $record->shortname = str_replace(' ', '_', $record->shortname);
+
+            // Transforme en minuscule.
+            $record->shortname = strtolower($record->shortname);
+
+            // Remplace les caractères non ascii.
+            $record->shortname = core_text::specialtoascii($record->shortname);
+
+            // Supprime tous les caractères non autorisés.
+            $record->shortname = param::ALPHANUMEXT->clean($record->shortname);
+
+            // Enregistre le nouveau nom abrégé.
+            $DB->update_record('apsolu_courses_types', $record);
         }
 
         // Savepoint reached.

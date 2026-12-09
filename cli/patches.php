@@ -24,44 +24,12 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use core\param;
-use core_text;
-
 define('CLI_SCRIPT', true);
 
 require(__DIR__ . '/../../../config.php');
 
 try {
     $dbman = $DB->get_manager();
-
-    // Corrige les libellés cours de la table apsolu_courses_types.
-    foreach ($DB->get_records('apsolu_courses_types') as $record) {
-        $shortname = param::ALPHANUMEXT->clean($record->shortname);
-        if ($shortname === $record->shortname) {
-            continue;
-        }
-
-        // Remplace les espaces par des underscores.
-        $record->shortname = str_replace(' ', '_', $record->shortname);
-
-        // Transforme en minuscule.
-        $record->shortname = strtolower($record->shortname);
-
-        // Remplace les caractères non ascii.
-        $record->shortname = core_text::specialtoascii($record->shortname);
-
-        // Supprime tous les caractères non autorisés.
-        $record->shortname = param::ALPHANUMEXT->clean($record->shortname);
-
-        // Enregistre le nouveau nom abrégé.
-        $DB->update_record('apsolu_courses_types', $record);
-    }
-
-    // Réinitialise la définition des webservices du module enrol_select.
-    require_once($CFG->libdir . '/clilib.php');
-    require_once($CFG->libdir . '/upgradelib.php');
-
-    external_update_descriptions('enrol_select');
 
     mtrace(get_string('success'));
 } catch (Exception $exception) {
