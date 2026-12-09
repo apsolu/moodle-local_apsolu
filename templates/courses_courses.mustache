@@ -81,10 +81,10 @@
 {{/count_courses}}
 
 {{#count_courses}}
-<p class="alert alert-secondary ms-3"><button class="btn btn-secondary" id="apsolu-reset-table-filters">{{#str}}clearfilters{{/str}}</button><span class="ms-4 table-row-counter" data-target="table-courses-sortable">{{ count_courses }}</span> {{#str}}courses, local_apsolu{{/str}}</p>
+<p class="alert alert-secondary ms-3"><button class="btn btn-secondary" id="apsolu-reset-table-filters">{{#str}}clearfilters{{/str}}</button><span class="ms-4 table-row-counter" data-target="table-courses-sortable-{{ coursetypeid }}">{{ count_courses }}</span> {{#str}}courses, local_apsolu{{/str}}</p>
 
 <div class="table-responsive">
-<table class="table table-sortable table-striped" id="table-courses-sortable">
+<table class="table table-sortable table-striped" id="table-courses-sortable-{{ coursetypeid }}">
 <thead>
     <tr>
         <th>{{#str}}course_number, local_apsolu{{/str}}</th>
