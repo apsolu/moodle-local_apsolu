@@ -96,6 +96,9 @@ class course {
             return;
         }
 
+        // Supprime les champs personnalisés qui ne sont pas associés à ce type de cours.
+        $course->clean_unused_custom_fields();
+
         if (
             isset($event->other['updatedfields']['shortname']) === false &&
             isset($event->other['updatedfields']['fullname']) === false &&

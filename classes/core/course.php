@@ -81,6 +81,41 @@ class course extends record {
     }
 
     /**
+     * Nettoie/supprime les champs personnalisés non utiles/non associés au cours.
+     *
+     * @return void
+     */
+    public function clean_unused_custom_fields() {
+        // On récupère les champs personnalisés utilisés par notre format de cours.
+        $coursefields = [];
+        foreach (coursefield::get_records(['coursetypeid' => $this->customfields['type']->get_value()]) as $record) {
+            $coursefields[$record->customfieldid] = $record;
+        }
+
+        // On parcourt tous les champs personnalisés associés à notre cours.
+        $clearcache = false;
+        foreach ($this->customfields as $shortfieldname => $customfield) {
+            $fieldid = $customfield->get('fieldid');
+            if (isset($coursefields[$fieldid]) === true) {
+                // Ce type de cours utilise ce champ personnalisé.
+                continue;
+            }
+
+            if (empty($customfield->get('id')) === true) {
+                continue;
+            }
+
+            $customfield->delete();
+            $clearcache = true;
+        }
+
+        // Purge les caches si nécessaire.
+        if ($clearcache === true) {
+            $this->purge_cache($this->id);
+        }
+    }
+
+    /**
      * Supprime un objet en base de données.
      *
      * @throws moodle_exception A moodle exception is thrown when moodle course cannot be delete.

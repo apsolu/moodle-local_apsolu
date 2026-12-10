@@ -24,12 +24,18 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_apsolu\core\course;
+
 define('CLI_SCRIPT', true);
 
 require(__DIR__ . '/../../../config.php');
 
 try {
     $dbman = $DB->get_manager();
+
+    foreach (course::get_records() as $course) {
+        $course->clean_unused_custom_fields();
+    }
 
     mtrace(get_string('success'));
 } catch (Exception $exception) {
