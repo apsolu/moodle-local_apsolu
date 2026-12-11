@@ -16,8 +16,10 @@
 
 namespace local_apsolu;
 
+use dml_missing_record_exception;
 use dml_write_exception;
 use local_apsolu\core\attendancepresence;
+use local_apsolu\core\attendancesession;
 use stdClass;
 
 /**
@@ -36,6 +38,29 @@ final class attendancepresence_test extends \advanced_testcase {
     }
 
     /**
+     * Génère une session de cours pour tester les présences.
+     *
+     * @return attendancesession
+     */
+    public function get_attendancesession(): attendancesession {
+        require_once(__DIR__ . '/attendancesession_test.php');
+
+        $this->setAdminUser();
+
+        // Génère un nouveau cours.
+        $attendancesessiontest = new attendancesession_test('attendancesession_test');
+        [$course, $location] = $attendancesessiontest->get_dataset();
+
+        // Génère une session de cours.
+        $attendancesession = new attendancesession();
+        $attendancesession->courseid = $course->id;
+        $attendancesession->locationid = $location->id;
+        $attendancesession->save();
+
+        return $attendancesession;
+    }
+
+    /**
      * Teste delete().
      *
      * @covers ::delete()
@@ -43,14 +68,22 @@ final class attendancepresence_test extends \advanced_testcase {
     public function test_delete(): void {
         global $DB;
 
+        // Génère une session de cours.
+        $attendancesession = $this->get_attendancesession();
+
         $attendancepresence = new attendancepresence();
 
         // Supprime un objet inexistant.
-        $result = $attendancepresence->delete(1);
-        $this->assertTrue($result);
+        try {
+            $result = $attendancepresence->delete(1);
+            $this->fail('dml_missing_record_exception expected for missing row in database table apsolu_attendance_sessions.');
+        } catch (dml_missing_record_exception $exception) {
+            $this->assertInstanceOf('dml_missing_record_exception', $exception);
+        }
 
         // Supprime un objet existant.
         $attendancepresence->name = 'attendancepresence 1';
+        $attendancepresence->sessionid = $attendancesession->id;
         $attendancepresence->save();
 
         $countrecords = $DB->count_records($attendancepresence::TABLENAME);
@@ -71,6 +104,12 @@ final class attendancepresence_test extends \advanced_testcase {
     public function test_get_records(): void {
         global $DB;
 
+        // Génère une session de cours.
+        $attendancesession = $this->get_attendancesession();
+
+        // Teste l'objet attendancepresence.
+        $initialcount = $DB->count_records($attendancesession::TABLENAME);
+
         $attendancepresence = new attendancepresence();
 
         $countrecords = $DB->count_records($attendancepresence::TABLENAME);
@@ -78,7 +117,7 @@ final class attendancepresence_test extends \advanced_testcase {
 
         // Enregistre un nouvel objet.
         $attendancepresence->studentid = 1;
-        $attendancepresence->sessionid = 1;
+        $attendancepresence->sessionid = $attendancesession->id;
         $attendancepresence->save();
 
         $countrecords = $DB->count_records($attendancepresence::TABLENAME);
@@ -86,8 +125,8 @@ final class attendancepresence_test extends \advanced_testcase {
 
         // Enregistre un nouvel objet.
         $attendancepresence->id = 0;
-        $attendancepresence->studentid = 1;
-        $attendancepresence->sessionid = 2;
+        $attendancepresence->studentid = 2;
+        $attendancepresence->sessionid = $attendancesession->id;
         $attendancepresence->save();
 
         $countrecords = $DB->count_records($attendancepresence::TABLENAME);
@@ -100,6 +139,9 @@ final class attendancepresence_test extends \advanced_testcase {
      * @covers ::load()
      */
     public function test_load(): void {
+        // Génère une session de cours.
+        $attendancesession = $this->get_attendancesession();
+
         // Charge un objet inexistant.
         $attendancepresence = new attendancepresence();
         $attendancepresence->load(1);
@@ -108,6 +150,7 @@ final class attendancepresence_test extends \advanced_testcase {
 
         // Charge un objet existant.
         $attendancepresence->name = 'attendancepresence';
+        $attendancepresence->sessionid = $attendancesession->id;
         $attendancepresence->save();
 
         $test = new attendancepresence();
@@ -124,6 +167,9 @@ final class attendancepresence_test extends \advanced_testcase {
     public function test_save(): void {
         global $DB;
 
+        // Génère une session de cours.
+        $attendancesession = $this->get_attendancesession();
+
         $attendancepresence = new attendancepresence();
 
         $initialcount = $DB->count_records($attendancepresence::TABLENAME);
@@ -131,7 +177,7 @@ final class attendancepresence_test extends \advanced_testcase {
         // Enregistre un objet.
         $data = new stdClass();
         $data->studentid = 1;
-        $data->sessionid = 1;
+        $data->sessionid = $attendancesession->id;
 
         $attendancepresence->save($data);
         $countrecords = $DB->count_records($attendancepresence::TABLENAME);
@@ -151,7 +197,7 @@ final class attendancepresence_test extends \advanced_testcase {
         // Ajoute un nouvel objet (sans argument).
         $attendancepresence->id = 0;
         $attendancepresence->studentid = 3;
-        $attendancepresence->sessionid = 3;
+        $attendancepresence->sessionid = $attendancesession->id;
 
         $attendancepresence->save();
         $countrecords = $DB->count_records($attendancepresence::TABLENAME);

@@ -16,6 +16,9 @@
 
 namespace local_apsolu\core;
 
+use context_course;
+use local_apsolu\event\presence_deleted;
+
 /**
  * Classe gérant les présences des sessions de cours.
  *
@@ -53,4 +56,70 @@ class attendancepresence extends record {
 
     /** @var int|string $sessionid Identifiant numérique de la session lié à cette présence. */
     public $sessionid = '';
+
+    /**
+     * Supprime un objet en base de données.
+     *
+     * @throws dml_exception A DML specific exception is thrown for any errors.
+     *
+     * @return bool true.
+     */
+    public function delete() {
+        global $DB;
+
+        $session = $DB->get_record('apsolu_attendance_sessions', ['id' => $this->sessionid], $fields = '*', MUST_EXIST);
+        $coursecontext = context_course::instance($session->courseid, MUST_EXIST);
+
+        // Supprime l'objet en base de données.
+        $DB->delete_records(self::TABLENAME, ['id' => $this->id]);
+
+        // Enregistre un évènement.
+        $event = presence_deleted::create([
+            'objectid' => $this->id,
+            'relateduserid' => $this->studentid,
+            'context' => $coursecontext,
+            'other' => ['statusid' => $this->statusid],
+        ]);
+        $event->trigger();
+
+        return true;
+    }
+
+    /**
+     * Enregistre un objet en base de données.
+     *
+     * @throws dml_exception A DML specific exception is thrown for any errors.
+     *
+     * @param object|null $data  StdClass représentant l'objet à enregistrer.
+     * @param object|null $mform Mform représentant un formulaire Moodle nécessaire à la gestion d'un champ de type editor.
+     *
+     * @return void
+     */
+    public function save(?object $data = null, ?object $mform = null) {
+        global $DB;
+
+        if ($data !== null) {
+            $this->set_vars($data);
+        }
+
+        $session = $DB->get_record('apsolu_attendance_sessions', ['id' => $this->sessionid], $fields = '*', MUST_EXIST);
+        $coursecontext = context_course::instance($session->courseid, MUST_EXIST);
+
+        if (empty($this->id) === true) {
+            $this->id = $DB->insert_record(self::TABLENAME, $this);
+            $eventclassname = '\local_apsolu\event\presence_added';
+        } else {
+            $DB->update_record(self::TABLENAME, $this);
+            $eventclassname = '\local_apsolu\event\presence_updated';
+        }
+
+        // Enregistre un évènement.
+        $event = $eventclassname::create([
+            'objectid' => $this->id,
+            'relateduserid' => $this->studentid,
+            'context' => $coursecontext,
+            'other' => ['statusid' => $this->statusid],
+        ]);
+        $event->trigger();
+    }
 }

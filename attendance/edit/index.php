@@ -27,6 +27,7 @@
 use UniversiteRennes2\Apsolu\Payment;
 use local_apsolu\attendance\qrcode;
 use local_apsolu\core\attendance;
+use local_apsolu\core\attendancepresence;
 use local_apsolu\core\attendancesession;
 use local_apsolu\core\customfields;
 use local_apsolu\enrolment;
@@ -145,7 +146,7 @@ if (isset($_POST['apsolu']) === true) {
     foreach ($_POST['presences'] as $userid => $status) {
         // Ajouter une présence à l'utilisateur.
         if (isset($presences[$userid]) === false) {
-            $presence = new stdClass();
+            $presence = new attendancepresence();
             $presence->studentid = $userid;
             $presence->teacherid = $USER->id;
             $presence->statusid = $status;
@@ -158,7 +159,7 @@ if (isset($_POST['apsolu']) === true) {
                 $presence->description = $_POST['comment'][$userid];
             }
 
-            $presence->id = $DB->insert_record('apsolu_attendance_presences', $presence);
+            $presence->save();
             $presences[$userid] = $presence;
             $notification = true;
         } else {
@@ -175,7 +176,7 @@ if (isset($_POST['apsolu']) === true) {
                 $presence->description = $comment;
                 $presence->timemodified = time();
 
-                $DB->update_record('apsolu_attendance_presences', $presence);
+                $presence->save();
                 $presences[$userid] = $presence;
                 $notification = true;
             }
@@ -190,7 +191,7 @@ if (isset($_POST['apsolu']) === true) {
             continue;
         }
 
-        $DB->delete_records('apsolu_attendance_presences', ['id' => $presence->id]);
+        $presence->delete();
         unset($presences[$userid]);
     }
 }

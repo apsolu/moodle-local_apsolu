@@ -17,6 +17,7 @@
 namespace local_apsolu\attendance;
 
 use stdClass;
+use local_apsolu\core\attendancepresence;
 use UniversiteRennes2\Apsolu\Payment;
 
 /**
@@ -144,14 +145,14 @@ class presence {
      * @param int $sessionid
      * @return array
      */
-    public static function get_session_presences(int $sessionid) {
-        global $DB;
-        return $DB->get_records(
-            'apsolu_attendance_presences',
-            ['sessionid' => $sessionid],
-            $sort = '',
-            $fields = 'studentid, statusid, description, id'
-        );
+    public static function get_session_presences(int $sessionid): array {
+        $presences = [];
+
+        foreach (attendancepresence::get_records(['sessionid' => $sessionid]) as $record) {
+            $presences[$record->studentid] = $record;
+        }
+
+        return $presences;
     }
     /**
      * Retourne la liste des différentes statuts de présences, avec les icônes et classes associées.
