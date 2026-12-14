@@ -37,6 +37,7 @@ $filename = clean_filename($center->name);
 $headers = [
     get_string('lastname'),
     get_string('firstname'),
+    get_string('email'),
     get_string('idnumber'),
     get_string('institution'),
     get_string('department'),
@@ -80,7 +81,7 @@ if ($format === 'xls') {
     $csvexport->add_data($headers);
 }
 
-$sql = "SELECT ap.*, apc.prefix, u.lastname, u.firstname, u.idnumber, u.institution, u.department
+$sql = "SELECT ap.*, apc.prefix, u.lastname, u.firstname, u.email, u.idnumber, u.institution, u.department
           FROM {apsolu_payments} ap
           JOIN {apsolu_payments_centers} apc ON apc.id = ap.paymentcenterid
           JOIN {user} u ON u.id = ap.userid
@@ -113,6 +114,7 @@ foreach ($payments as $payment) {
     $data = [
         $payment->lastname,
         $payment->firstname,
+        $payment->email,
         $payment->idnumber,
         $payment->institution,
         $payment->department,
