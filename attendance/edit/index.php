@@ -235,6 +235,16 @@ $data->students = $processed_students;
 $data->student_count = count($processed_students);
 $data->calendar = attendance::getCalendarFromSession($sessionid);
 
+// TODO: réécrire complètement cette page afin d'utiliser l'API forms de Moodle et supprimer l'utilisation des variables $_POST.
+$submitbutton = html_writer::empty_tag('input', [
+    'class' => 'btn btn-primary form-submit',
+    'name' => 'apsolu',
+    'type' => 'submit',
+    'value' => get_string('save_attendances', 'local_apsolu'),
+]);
+$stickyfooter = new core\output\sticky_footer($submitbutton, 'justify-content-start');
+$data->stickyfooter = $OUTPUT->render($stickyfooter);
+
 // Informations pour les différents statuts de présence, sous forme de 2 boutons avec un cycle pour faire défiler les libellés.
 $presence_statuses = presence::get_statuses();
 

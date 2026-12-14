@@ -855,6 +855,7 @@ $string['rotate_qr_code_help'] = 'Permet de générer un nouveau QR code toutes
 $string['rotate_qr_code_noprint_mode'] = 'Attention, le QR code étant définit comme rotatif (il se renouvelle automatiquement toutes les 30s), le module d’impression est désactivé.';
 $string['saturday'] = 'Samedi';
 $string['save_as_new_template'] = 'Enregistrer comme nouveau modèle de messsage';
+$string['save_attendances'] = 'Enregistrer les présences';
 $string['save_grades'] = 'Enregistrer les notes';
 $string['school_certificate_validated'] = 'Certificat de scolarité validé';
 $string['secondary_legal_representative'] = 'Représentant légal secondaire';

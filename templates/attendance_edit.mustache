@@ -72,10 +72,10 @@
                 {{/students}}
             </tbody>
         </table>
-    </div>
-    <p class="text-end mt-2">
-        <input class="btn btn-primary" type="submit" name="apsolu" value="{{#str}}savechanges{{/str}}">
         {{#invalid_enrolments}}<input type="hidden" name="invalid_enrolments" value="1">{{/invalid_enrolments}}
         {{#inactive_enrolments}}<input type="hidden" name="inactive_enrolments" value="1">{{/inactive_enrolments}}
-    </p>
+    </div>
+
+    <!-- Ajoute le bouton de validation de saisies des présences en mode sticky. -->
+    {{{ stickyfooter }}}
 </form>
