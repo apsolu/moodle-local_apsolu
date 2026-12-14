@@ -134,7 +134,7 @@ foreach ($payments as $payment) {
 
     if ($format === 'xls') {
         foreach ($data as $position => $value) {
-            if ($position === 7) {
+            if ($position === 8) {
                 $myxls->write_number($line, $position, $value, ['num_format' => '0.00']);
             } else {
                 $myxls->write_string($line, $position, $value, $excelformat);
