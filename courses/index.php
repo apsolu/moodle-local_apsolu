@@ -65,9 +65,6 @@ if (in_array($tab, ['courses', 'locations'], $strict = true) === true) {
     $options['widgets'] = ['filter', 'stickyHeaders'];
     $options['widgetOptions'] = ['stickyHeaders_filteredToTop' => true, 'stickyHeaders_offset' => '50px'];
     if ($tab === 'courses') {
-        // Workaround pour éviter un bug avec tablesorter (ref: https://github.com/Mottie/tablesorter/issues/1806).
-        $options['widgetOptions']['filter_defaultFilter'] = [7 => '{q}='];
-
         // On enregistre les recherches par filtre.
         $options['widgetOptions']['filter_saveFilters'] = true;
         $options['widgetOptions']['filter_reset'] = '#apsolu-reset-table-filters';
