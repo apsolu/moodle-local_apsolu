@@ -110,6 +110,7 @@ if (!empty($sessionid)) {
             $PAGE->set_context(context_system::instance());
             $PAGE->set_pagelayout('course');
             $PAGE->set_url('/local/apsolu/attendance/qrcode.php', $codeidentifier);
+            $PAGE->navbar->add(get_string('attendance', 'local_apsolu'));
 
             echo $OUTPUT->header();
             echo $OUTPUT->notification(get_string('the_qr_code_does_not_exist_or_has_expired', 'local_apsolu'), 'notifyproblem');
