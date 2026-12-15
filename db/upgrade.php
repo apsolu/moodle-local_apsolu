@@ -28,7 +28,6 @@
 use core_customfield\api as CustomfieldAPI;
 use core_customfield\data_controller;
 use core\param;
-use core_text;
 use local_apsolu\core\attendancesession;
 use local_apsolu\core\course;
 use local_apsolu\core\coursetype;
