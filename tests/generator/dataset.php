@@ -975,7 +975,8 @@ class dataset {
                 $DB->get_record('modules', ['name' => 'scheduler', 'visible' => 1]) !== false
             ) {
                 // Récupère le compte lenseignante.
-                $teacher = $DB->get_record('user', ['username' => 'lenseignante']);
+                $mainteacher = $DB->get_record('user', ['username' => 'lenseignante']);
+                $secondteacher = $DB->get_record('user', ['username' => 'enseignant4']);
 
                 // Récupère les étudiants du cours.
                 $coursecontext = context_course::instance($course->id);
@@ -1036,12 +1037,18 @@ class dataset {
                 $scheduler->name = 'Gestion des rendez-vous';
                 $DB->update_record('scheduler', $scheduler);
 
+                $i = 0;
                 // Met à jour les informations des créneaux générés.
                 foreach ($DB->get_records('scheduler_slots', ['schedulerid' => $scheduler->id]) as $record) {
-                    $record->teacherid = $teacher->id;
+                    if ($i % 10 === 0) {
+                        // Créé des créneaux avec un enseignant différent.
+                        $teacherid = $secondteacher->id;
+                    }
+                    $record->teacherid = $mainteacher->id;
                     $record->appointmentlocation = $locations[$location]->name;
                     $record->duration = 2 * 60;
                     $DB->update_record('scheduler_slots', $record);
+                    $i++;
                 }
             }
         }
