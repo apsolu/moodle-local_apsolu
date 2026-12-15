@@ -310,6 +310,9 @@ if (!empty($sessionid)) {
             echo $OUTPUT->notification($message, 'notifysuccess');
         } catch (Exception $exception) {
             echo $OUTPUT->notification($exception->getMessage(), 'notifyproblem');
+
+            debugging('Erreur de validation du QR code ' . $qrcode->keycode . ', sessionid: ' . $qrcode->sessionid . ', ' .
+                'userid: ' . $USER->id . ', message: ' . $exception->getMessage(), $level = DEBUG_DEVELOPER);
         }
 
         echo $OUTPUT->footer();
