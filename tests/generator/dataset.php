@@ -1008,14 +1008,21 @@ class dataset {
                 $period->weeks = implode(',', $period->weeks);
 
                 $options = [];
+                // Délai d'annulation : 6h avant le début du créneau.
+                $options['guardtime'] = 21600;
+                // Créneaux visibles pour les étudiants : 6 jours avant.
+                $options['hideuntilrel'] = 518400;
                 $options['slottimes'] = [];
                 $options['slotstudents'] = [];
                 foreach ($period->get_sessions($course->get_session_offset()) as $session) {
                     // Définit l'heure du créneau.
                     $options['slottimes'][] = $session->sessiontime;
 
-                    if ($session->sessiontime > time()) {
-                        // On ne marque pas de présences pour les créneaux à venir.
+                    $slotstarttime = usergetdate($session->sessiontime);
+                    $hideuntil = make_timestamp($slotstarttime['year'], $slotstarttime['mon'], $slotstarttime['mday'], 6, 0) -
+                                    $options['hideuntilrel'];
+                    if (time() < $hideuntil) {
+                        // Pas de réservations pour les créneaux qui sont encore masqués (> 6 jours avant le créneau).
                         continue;
                     }
 
@@ -1040,13 +1047,17 @@ class dataset {
                 $i = 0;
                 // Met à jour les informations des créneaux générés.
                 foreach ($DB->get_records('scheduler_slots', ['schedulerid' => $scheduler->id]) as $record) {
+                    $teacherid = $mainteacher->id;
                     if ($i % 10 === 0) {
                         // Créé des créneaux avec un enseignant différent.
                         $teacherid = $secondteacher->id;
                     }
-                    $record->teacherid = $mainteacher->id;
+                    $record->teacherid = $teacherid;
                     $record->appointmentlocation = $locations[$location]->name;
                     $record->duration = 2 * 60;
+                    $slotstarttime = usergetdate($record->starttime);
+                    $record->hideuntil = make_timestamp($slotstarttime['year'], $slotstarttime['mon'], $slotstarttime['mday'], 6, 0)
+                        - $options['hideuntilrel'];
                     $DB->update_record('scheduler_slots', $record);
                     $i++;
                 }
