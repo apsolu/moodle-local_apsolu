@@ -986,7 +986,8 @@ class dataset {
                     $sort = '',
                     $fields = 'DISTINCT userid'
                 );
-                unset($students[$teacher->id]);
+                unset($students[$mainteacher->id]);
+                unset($students[$secondteacher->id]);
 
                 // Génère une activité rendez-vous.
                 $generator = new testing_data_generator();
@@ -1197,7 +1198,8 @@ class dataset {
         }
 
         // Attribue les droits enseignants selon les informations du fichier csv.
-        foreach (explode(',', $teachers) as $teacher) {
+        $teacherslist = explode(',', $teachers);
+        foreach ($teacherslist as $teacher) {
             if (isset($users[$teacher]) === false) {
                 continue;
             }
@@ -1214,7 +1216,7 @@ class dataset {
         }
 
         // Attribue les droits étudiants sur les cours de l'utilisateur "lenseignante".
-        if ($teachers !== 'lenseignante') {
+        if (in_array('lenseignante', $teacherslist) == false) {
             return;
         }
 
