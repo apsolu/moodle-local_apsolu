@@ -324,7 +324,7 @@ if (!empty($sessionid)) {
             // Mémorise le niveau de debug.
             $olddebug = (int) $CFG->debug;
 
-            // Élève le niveau de debug.
+            // Augmente le niveau de debug.
             $CFG->debug = -1;
             error_reporting($CFG->debug);
 
