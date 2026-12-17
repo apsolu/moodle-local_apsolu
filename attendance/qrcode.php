@@ -304,15 +304,36 @@ if (!empty($sessionid)) {
 
         echo $OUTPUT->render_from_template('local_apsolu/attendance_qrcode', $data);
 
+        $debugmessage = '';
+
         try {
             $message = $qrcode->sign($session);
 
             echo $OUTPUT->notification($message, 'notifysuccess');
+
+            $debugmessage = 'Validation du QR code ' . $qrcode->keycode . ', sessionid: ' . $qrcode->sessionid . ', ' .
+                    'userid: ' . $USER->id . ', message: ' . $message;
         } catch (Exception $exception) {
             echo $OUTPUT->notification($exception->getMessage(), 'notifyproblem');
 
-            debugging('Erreur de validation du QR code ' . $qrcode->keycode . ', sessionid: ' . $qrcode->sessionid . ', ' .
-                'userid: ' . $USER->id . ', message: ' . $exception->getMessage(), $level = DEBUG_DEVELOPER);
+            $debugmessage = 'Erreur de validation du QR code ' . $qrcode->keycode . ', sessionid: ' . $qrcode->sessionid . ', ' .
+                    'userid: ' . $USER->id . ', message: ' . $exception->getMessage();
+        }
+
+        if (defined('APSOLU_DEBUG_QRCODE_ATTENDANCE') === true && $debugmessage !== '') {
+            // Mémorise le niveau de debug.
+            $olddebug = (int) $CFG->debug;
+
+            // Élève le niveau de debug.
+            $CFG->debug = -1;
+            error_reporting($CFG->debug);
+
+            // Publie le message de debug.
+            debugging($debugmessage, $level = DEBUG_DEVELOPER);
+
+            // Restaure le niveau de debug.
+            $CFG->debug = $olddebug;
+            ini_set('error_reporting', $olddebug);
         }
 
         echo $OUTPUT->footer();
